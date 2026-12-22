@@ -143,8 +143,9 @@ service cloud.firestore {
     // Secret Santa Exchanges collection
     // Document structure: /secretSantaExchanges/{exchangeId}
     // Fields: name, description, budget, exchangeDate, customFields[], participants[], participantNames{},
-    //         participantResponses{}, drawn, createdBy, createdByName, createdAt, updatedAt
+    //         drawn, createdBy, createdByName, createdAt, updatedAt
     // Security: Anyone can read. Signed-in people create, join and leave; only the creator draws names or deletes.
+    //           Who drew whom and what people answered are in the private assignments and answers below.
     match /secretSantaExchanges/{exchangeId} {
       // Anyone can read exchanges (view available exchanges)
       allow read: if true;
@@ -156,7 +157,7 @@ service cloud.firestore {
         request.resource.data.participants.size() == 1 &&
         request.resource.data.participants[0] == request.auth.uid &&
         request.resource.data.drawn == false &&
-        !request.resource.data.keys().hasAny(['assignments']);
+        !request.resource.data.keys().hasAny(['assignments', 'participantResponses']);
       
       // Only the exchange creator can delete
       allow delete: if request.auth != null && request.auth.uid == resource.data.createdBy;
@@ -173,16 +174,10 @@ service cloud.firestore {
         resource.data.drawn == false &&
         request.resource.data.drawn == false &&
         request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['participants', 'participantResponses', 'participantNames', 'updatedAt']) &&
+          .hasOnly(['participants', 'participantNames', 'updatedAt']) &&
         request.resource.data.participants is list &&
         resource.data.participants is list &&
-        request.resource.data.participantResponses is map &&
         request.resource.data.participantNames is map &&
-        ((!resource.data.keys().hasAny(['participantResponses']) &&
-          request.resource.data.participantResponses.keys().hasOnly([request.auth.uid])) ||
-         (resource.data.participantResponses is map &&
-          request.resource.data.participantResponses.diff(resource.data.participantResponses)
-            .affectedKeys().hasOnly([request.auth.uid]))) &&
         ((!resource.data.keys().hasAny(['participantNames']) &&
           request.resource.data.participantNames.keys().hasOnly([request.auth.uid])) ||
          (resource.data.participantNames is map &&
@@ -198,6 +193,34 @@ service cloud.firestore {
            resource.data.participants.size() == request.resource.data.participants.size() + 1 &&
            resource.data.participants.hasAll(request.resource.data.participants))
         );
+
+      // What someone answered when joining: { answers: { questionId: answer } }
+      match /answers/{participantId} {
+        function exchange() {
+          return get(/databases/$(database)/documents/secretSantaExchanges/$(exchangeId)).data;
+        }
+        function drewThem() {
+          let mine = /databases/$(database)/documents/secretSantaExchanges/$(exchangeId)/assignments/$(request.auth.uid);
+          return exists(mine) && get(mine).data.receiverId == participantId;
+        }
+        allow get: if request.auth != null &&
+          (request.auth.uid == participantId || request.auth.uid == exchange().createdBy || drewThem());
+        allow list: if request.auth != null && request.auth.uid == exchange().createdBy;
+
+        // Written in the same transaction as joining.
+        allow create: if request.auth != null &&
+          request.auth.uid == participantId &&
+          exchange().drawn == false &&
+          participantId in getAfter(/databases/$(database)/documents/secretSantaExchanges/$(exchangeId)).data.participants &&
+          request.resource.data.keys().hasOnly(['answers']) &&
+          request.resource.data.answers is map;
+        allow update: if false;
+
+        // Leaving before the draw, or the organizer deleting the exchange.
+        allow delete: if request.auth != null &&
+          ((request.auth.uid == participantId && exchange().drawn == false) ||
+           request.auth.uid == exchange().createdBy);
+      }
 
       match /assignments/{giverId} {
         // Each participant can read only their own result.

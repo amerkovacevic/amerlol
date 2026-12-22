@@ -100,7 +100,7 @@ export function ExchangeCard({ exchange, uid, onChanged, onSignIn }: ExchangeCar
             <p className="mt-1 break-words">
               {exchange.participants.map((id) => exchange.participantNames[id] || UNKNOWN_PERSON).join(", ")}
             </p>
-            {organizer && Object.keys(exchange.participantResponses).length > 0 && (
+            {organizer && exchange.customFields.length > 0 && (
               <Button variant="link" className="mt-2 h-auto p-0" onClick={() => setDialog("answers")}>
                 See everyone&apos;s answers
               </Button>
@@ -108,7 +108,7 @@ export function ExchangeCard({ exchange, uid, onChanged, onSignIn }: ExchangeCar
           </div>
         )}
 
-        {exchange.receiverId && <Assignment exchange={exchange} receiverId={exchange.receiverId} />}
+        {exchange.receiver && <Assignment exchange={exchange} receiver={exchange.receiver} />}
 
         <div className="flex gap-2 pt-2">
           {organizer && !exchange.drawn && (
@@ -171,7 +171,13 @@ export function ExchangeCard({ exchange, uid, onChanged, onSignIn }: ExchangeCar
 }
 
 /** Who you're buying for, hidden until you ask. */
-function Assignment({ exchange, receiverId }: { exchange: Exchange; receiverId: string }) {
+function Assignment({
+  exchange,
+  receiver,
+}: {
+  exchange: Exchange
+  receiver: NonNullable<Exchange["receiver"]>
+}) {
   const [revealed, setRevealed] = React.useState(false)
   return (
     <div>
@@ -180,7 +186,7 @@ function Assignment({ exchange, receiverId }: { exchange: Exchange; receiverId: 
         <div className="rounded-2xl bg-tint p-5 text-tint-foreground" aria-live="polite">
           <div className="flex items-start justify-between gap-3">
             <p className="display min-w-0 break-words text-2xl font-extrabold">
-              {exchange.participantNames[receiverId] || UNKNOWN_PERSON}
+              {exchange.participantNames[receiver.id] || UNKNOWN_PERSON}
             </p>
             <Button
               variant="ghost"
@@ -198,7 +204,7 @@ function Assignment({ exchange, receiverId }: { exchange: Exchange; receiverId: 
                 <div key={question.id}>
                   <dt className="text-sm">{question.label}</dt>
                   <dd className="break-words font-bold">
-                    {exchange.participantResponses[receiverId]?.[question.id]?.trim() || "Didn't say"}
+                    {receiver.answers[question.id]?.trim() || "Didn't say"}
                   </dd>
                 </div>
               ))}

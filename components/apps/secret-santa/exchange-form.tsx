@@ -130,7 +130,7 @@ export function ExchangeForm({ uid, defaultBudget, onCancel, onCreated }: Exchan
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
-          Handy for shirt sizes or wishlists. Whoever draws them sees the answers.
+          Handy for shirt sizes or wishlists. Only you and whoever draws them see the answers.
         </p>
         {questions.map((question, index) => (
           <div key={question.id} className="space-y-2 rounded-2xl bg-muted p-4">

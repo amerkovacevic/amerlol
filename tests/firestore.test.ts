@@ -22,6 +22,14 @@ import {
   where,
 } from "firebase/firestore"
 import { SETTINGS, defaultSettings } from "../lib/apps/settings"
+import {
+  deleteExchange,
+  drawNames,
+  joinExchange,
+  leaveExchange,
+  loadAnswers,
+  loadExchanges,
+} from "../lib/secret-santa/exchanges"
 import { isUsernameTaken, saveProfile } from "../lib/account/profile"
 
 // saveProfile runs as whichever person a test signs in with `as`.
@@ -146,7 +154,6 @@ describe("private data and unknown collections", () => {
       updateDoc(ref, {
         participants: ["owner", "alice"],
         participantNames: { owner: "Impersonated", alice: "Alice" },
-        participantResponses: {},
         updatedAt: serverTimestamp(),
       })
     )
@@ -154,7 +161,7 @@ describe("private data and unknown collections", () => {
       updateDoc(ref, {
         participants: ["owner", "alice"],
         participantNames: { alice: "Alice" },
-        participantResponses: { owner: { gift: "Tampered" } },
+        participantResponses: { alice: { gift: "Public" } },
         updatedAt: serverTimestamp(),
       })
     )
@@ -162,7 +169,6 @@ describe("private data and unknown collections", () => {
       updateDoc(ref, {
         participants: ["owner", "alice"],
         participantNames: { alice: "Alice" },
-        participantResponses: { alice: { gift: "Book" } },
         updatedAt: serverTimestamp(),
       })
     )
@@ -351,5 +357,69 @@ describe("Who's In", () => {
     ;(await getDocs(collection(host, `${game}/players`))).docs.forEach((player) => batch.delete(player.ref))
     batch.delete(doc(host, game))
     await assertSucceeds(batch.commit())
+  })
+})
+
+describe("Secret Santa answers", () => {
+  const path = "secretSantaExchanges/swap"
+  const questions = [{ id: "size", label: "Size?", type: "text", required: false }]
+  beforeEach(async () => {
+    for (const name of ["host", "alice", "bob"]) await seed(`users/${name}`, { username: name })
+    await seed(path, {
+      name: "Swap",
+      exchangeDate: "2027-12-19",
+      createdBy: "host",
+      participants: ["host"],
+      participantNames: { host: "host" },
+      customFields: questions,
+      drawn: false,
+    })
+  })
+  const as = (uid: string) => {
+    client.db = database(uid)
+    return uid
+  }
+  const read = (uid: string | undefined, participant: string) =>
+    getDoc(doc(database(uid), `${path}/answers/${participant}`))
+
+  it("keeps them between the person, the organizer and whoever drew them", async () => {
+    await joinExchange(as("alice"), "swap", { size: "M" })
+    await joinExchange(as("bob"), "swap", { size: "L" })
+    expect(JSON.stringify((await getDoc(doc(database(), path))).data())).not.toContain('size":')
+
+    await assertFails(read(undefined, "alice"))
+    await assertFails(read("eve", "alice"))
+    await assertFails(read("bob", "alice"))
+    await assertFails(getDocs(collection(database("bob"), `${path}/answers`)))
+    expect((await read("alice", "alice")).data()).toEqual({ answers: { size: "M" } })
+    as("host")
+    expect(await loadAnswers("swap")).toEqual({ alice: { size: "M" }, bob: { size: "L" } })
+
+    await seed(`${path}/assignments/bob`, { receiverId: "alice" })
+    await seed(`${path}/assignments/alice`, { receiverId: "host" })
+    await updateDoc(doc(database("host"), path), { drawn: true })
+    expect((await loadExchanges(as("bob")))[0].receiver).toEqual({ id: "alice", answers: { size: "M" } })
+    expect((await loadExchanges(as("alice")))[0].receiver).toEqual({ id: "host", answers: {} })
+    await assertFails(read("alice", "bob"))
+    await assertFails(deleteDoc(doc(database("alice"), `${path}/answers/alice`)))
+  })
+
+  it("only accepts answers from someone joining, and removes them when they leave", async () => {
+    const mine = { answers: { size: "M" } }
+    await assertFails(setDoc(doc(database("eve"), `${path}/answers/eve`), mine))
+    await assertFails(setDoc(doc(database("eve"), `${path}/answers/host`), mine))
+    await joinExchange(as("alice"), "swap", { size: "M" })
+    await assertFails(setDoc(doc(database("alice"), `${path}/answers/alice`), { answers: { size: "XL" } }))
+    await leaveExchange("alice", "swap")
+    expect((await read("alice", "alice")).exists()).toBe(false)
+    await joinExchange("alice", "swap", { size: "S" })
+
+    as("host")
+    await drawNames("swap")
+    await deleteExchange((await loadExchanges("host"))[0])
+    await environment.withSecurityRulesDisabled(async (context) => {
+      for (const name of ["", "/answers/alice", "/assignments/alice", "/assignments/host"])
+        expect((await getDoc(doc(context.firestore(), path + name))).exists()).toBe(false)
+    })
   })
 })

@@ -37,7 +37,9 @@ export function JoinDialog({ exchange, open, onClose, onJoin }: JoinDialogProps)
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Join {exchange.name}</DialogTitle>
-          <DialogDescription>A few questions first.</DialogDescription>
+          <DialogDescription>
+            A few questions first. Only the organizer and whoever draws you see your answers.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           {exchange.customFields.map((question) => {

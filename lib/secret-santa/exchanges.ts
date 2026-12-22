@@ -39,18 +39,20 @@ export interface Exchange extends ExchangeDetails {
   id: string
   participants: string[]
   participantNames: Record<string, string>
-  participantResponses: Record<string, Answers>
   drawn: boolean
   createdBy: string
   createdByName: string
-  /** Who the signed-in person drew, once names are drawn. */
-  receiverId?: string
+  /** Who the signed-in person drew, once names are drawn, and what that person answered. */
+  receiver?: { id: string; answers: Answers }
 }
 
 const EXCHANGES = "secretSantaExchanges"
 const exchangeRef = (exchangeId: string) => doc(db, EXCHANGES, exchangeId)
 const assignmentRef = (exchangeId: string, giverId: string) =>
   doc(db, EXCHANGES, exchangeId, "assignments", giverId)
+/** Private: only this person, the organizer and whoever drew them can read it. */
+const answersRef = (exchangeId: string, participantId: string) =>
+  doc(db, EXCHANGES, exchangeId, "answers", participantId)
 
 function toExchange(id: string, data: DocumentData): Exchange {
   return {
@@ -62,7 +64,6 @@ function toExchange(id: string, data: DocumentData): Exchange {
     customFields: data.customFields ?? [],
     participants: data.participants ?? [],
     participantNames: data.participantNames ?? {},
-    participantResponses: data.participantResponses ?? {},
     drawn: data.drawn === true,
     createdBy: data.createdBy ?? "",
     createdByName: data.createdByName ?? "",
@@ -79,9 +80,18 @@ export async function loadExchanges(uid: string | null): Promise<Exchange[]> {
       if (!uid || !exchange.drawn || !exchange.participants.includes(uid)) return exchange
       // Each participant can read only their own assignment.
       const assignment = await getDoc(assignmentRef(exchange.id, uid))
-      return { ...exchange, receiverId: assignment.data()?.receiverId as string | undefined }
+      const id = assignment.data()?.receiverId as string | undefined
+      if (!id) return exchange
+      const answers = exchange.customFields.length ? await getDoc(answersRef(exchange.id, id)) : null
+      return { ...exchange, receiver: { id, answers: answers?.data()?.answers ?? {} } }
     })
   )
+}
+
+/** Everyone's answers by participant id. Only the organizer may list them. */
+export async function loadAnswers(exchangeId: string): Promise<Record<string, Answers>> {
+  const snapshot = await getDocs(collection(db, EXCHANGES, exchangeId, "answers"))
+  return Object.fromEntries(snapshot.docs.map((entry) => [entry.id, entry.data().answers ?? {}]))
 }
 
 async function requireName(uid: string) {
@@ -96,7 +106,6 @@ export async function createExchange(uid: string, details: ExchangeDetails) {
     ...details,
     participants: [uid],
     participantNames: { [uid]: name },
-    participantResponses: {},
     drawn: false,
     createdBy: uid,
     createdByName: name,
@@ -124,28 +133,24 @@ function changeOpenExchange(
 
 export async function joinExchange(uid: string, exchangeId: string, answers: Answers) {
   const name = await requireName(uid)
-  await changeOpenExchange(exchangeId, (exchange) => {
+  await changeOpenExchange(exchangeId, (exchange, transaction) => {
     if (exchange.participants.includes(uid)) throw new UserFacingError("You're already in this exchange")
+    if (Object.keys(answers).length) transaction.set(answersRef(exchangeId, uid), { answers })
     return {
       participants: [...exchange.participants, uid],
       participantNames: { ...exchange.participantNames, [uid]: name },
-      participantResponses: {
-        ...exchange.participantResponses,
-        ...(Object.keys(answers).length ? { [uid]: answers } : {}),
-      },
     }
   })
 }
 
 export function leaveExchange(uid: string, exchangeId: string) {
-  return changeOpenExchange(exchangeId, (exchange) => {
+  return changeOpenExchange(exchangeId, (exchange, transaction) => {
     if (!exchange.participants.includes(uid)) throw new UserFacingError("You're not in this exchange")
     const { [uid]: _name, ...participantNames } = exchange.participantNames
-    const { [uid]: _answers, ...participantResponses } = exchange.participantResponses
+    transaction.delete(answersRef(exchangeId, uid))
     return {
       participants: exchange.participants.filter((participant) => participant !== uid),
       participantNames,
-      participantResponses,
     }
   })
 }
@@ -160,7 +165,10 @@ export function drawNames(exchangeId: string) {
 
 export async function deleteExchange(exchange: Exchange) {
   const batch = writeBatch(db)
-  exchange.participants.forEach((giverId) => batch.delete(assignmentRef(exchange.id, giverId)))
+  exchange.participants.forEach((participantId) => {
+    batch.delete(assignmentRef(exchange.id, participantId))
+    batch.delete(answersRef(exchange.id, participantId))
+  })
   batch.delete(exchangeRef(exchange.id))
   await batch.commit()
 }
