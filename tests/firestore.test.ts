@@ -17,6 +17,9 @@ import {
   getDocs,
   writeBatch,
   serverTimestamp,
+  query,
+  Timestamp,
+  where,
 } from "firebase/firestore"
 import { SETTINGS, defaultSettings } from "../lib/apps/settings"
 import { isUsernameTaken, saveProfile } from "../lib/account/profile"
@@ -247,5 +250,106 @@ describe("unique usernames", () => {
     hoard.update(doc(alice, "users/alice"), { username: "another" })
     await assertFails(hoard.commit())
     await assertFails(setDoc(doc(alice, "users/alice"), { email: "drops the username" }))
+  })
+})
+
+describe("Who's In", () => {
+  const guest = (uid: string) =>
+    environment.authenticatedContext(uid, { firebase: { sign_in_provider: "anonymous" } }).firestore()
+  const details = (changes: Record<string, unknown> = {}) => ({
+    title: "Thursday soccer",
+    place: "",
+    note: "",
+    startsAt: Timestamp.fromMillis(Date.now() + 86_400_000),
+    spots: 10,
+    teamCount: 2,
+    teams: {},
+    cancelled: false,
+    createdBy: "host",
+    hostName: "Host",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...changes,
+  })
+  const entry = (addedBy: string, changes: Record<string, unknown> = {}) => ({
+    name: "Someone",
+    going: true,
+    addedBy,
+    joinedAt: serverTimestamp(),
+    ...changes,
+  })
+  const early = Timestamp.fromMillis(1)
+  const game = "whosInGames/g1"
+  const seedGame = () => seed(game, { ...details(), createdAt: early, updatedAt: early })
+
+  it("needs an account to host, and accepts only valid games", async () => {
+    await assertFails(setDoc(doc(guest("host"), game), details()))
+    await assertFails(setDoc(doc(database("mallory"), game), details()))
+    for (const bad of [
+      { title: "" },
+      { spots: 1 },
+      { spots: 61 },
+      { teamCount: 1 },
+      { extra: 1 },
+      { startsAt: "soon" },
+    ])
+      await assertFails(setDoc(doc(database("host"), game), details(bad)))
+    // The way the app does it: the game and the host's own spot in one write.
+    const host = database("host")
+    const batch = writeBatch(host)
+    batch.set(doc(host, game), details())
+    batch.set(doc(host, `${game}/players/host`), entry("host"))
+    await assertSucceeds(batch.commit())
+  })
+
+  it("can be opened with the link but not discovered", async () => {
+    await seedGame()
+    await assertSucceeds(getDoc(doc(database(), game)))
+    await assertSucceeds(getDocs(collection(database(), `${game}/players`)))
+    await assertFails(getDocs(collection(database("mallory"), "whosInGames")))
+    await assertFails(
+      getDocs(query(collection(database("mallory"), "whosInGames"), where("createdBy", "==", "host")))
+    )
+    await assertSucceeds(
+      getDocs(query(collection(database("host"), "whosInGames"), where("createdBy", "==", "host")))
+    )
+  })
+
+  it("lets guests answer only for themselves", async () => {
+    await seedGame()
+    await assertFails(setDoc(doc(database(), `${game}/players/anna`), entry("anna")))
+    await assertFails(setDoc(doc(guest("anna"), `${game}/players/ben`), entry("anna")))
+    await assertFails(setDoc(doc(guest("anna"), `whosInGames/missing/players/anna`), entry("anna")))
+    await assertSucceeds(setDoc(doc(guest("anna"), `${game}/players/anna`), entry("anna")))
+    await assertFails(setDoc(doc(guest("ben"), `${game}/players/anna`), entry("ben", { going: false })))
+    await assertFails(deleteDoc(doc(guest("ben"), `${game}/players/anna`)))
+    await assertFails(updateDoc(doc(guest("anna"), game), { spots: 20, updatedAt: serverTimestamp() }))
+    await assertSucceeds(deleteDoc(doc(guest("anna"), `${game}/players/anna`)))
+  })
+
+  it("does not let anyone skip the line", async () => {
+    await seedGame()
+    const mine = `${game}/players/anna`
+    await assertFails(setDoc(doc(guest("anna"), mine), entry("anna", { joinedAt: early })))
+    await seed(mine, entry("anna", { going: false, joinedAt: early }))
+    await assertFails(updateDoc(doc(guest("anna"), mine), { going: true }))
+    await assertFails(updateDoc(doc(guest("anna"), mine), { joinedAt: Timestamp.fromMillis(0) }))
+    await assertSucceeds(updateDoc(doc(guest("anna"), mine), { going: true, joinedAt: serverTimestamp() }))
+  })
+
+  it("lets the host manage the list and delete a full game in one write", async () => {
+    await seedGame()
+    const host = database("host")
+    await assertSucceeds(setDoc(doc(host, `${game}/players/plus-one`), entry("host")))
+    await assertSucceeds(
+      updateDoc(doc(host, game), { teams: { "plus-one": 0 }, updatedAt: serverTimestamp() })
+    )
+    await assertFails(updateDoc(doc(host, game), { createdBy: "mallory", updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(database("mallory"), game)))
+    for (let index = 0; index < 40; index++) await seed(`${game}/players/p${index}`, entry(`p${index}`))
+    const batch = writeBatch(host)
+    ;(await getDocs(collection(host, `${game}/players`))).docs.forEach((player) => batch.delete(player.ref))
+    batch.delete(doc(host, game))
+    await assertSucceeds(batch.commit())
   })
 })

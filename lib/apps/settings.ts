@@ -20,6 +20,13 @@ export const SETTINGS = {
       showQueryInAnimation: bool.default(true),
     }),
   },
+  "whos-in": {
+    collection: "whosInSettings",
+    schema: z.object({
+      defaultSpots: integer(2, 60).default(10),
+      hostPlays: bool.default(true),
+    }),
+  },
   "next-watch": {
     schema: z.object({
       spinDuration: z.number().min(1).max(8).default(3.2),
@@ -88,4 +95,6 @@ export const SETTING_LABELS: Record<string, string> = {
   showQueryInAnimation: "Show query during animation",
   spinDuration: "Wheel duration (seconds)",
   showYear: "Show movie release years",
+  defaultSpots: "Spots in a new game",
+  hostPlays: "Put me on the list when I start a game",
 }

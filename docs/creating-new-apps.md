@@ -44,7 +44,7 @@ Add metadata to `APP_REGISTRY` in `lib/apps/registry.ts`. It drives the home pag
   appId: "calculator",
   name: "Calculator",
   description: "It remembers what you added up, because I never do.",
-  tile: "tint", // "primary" | "deep" | "tint": which shade of the site color fills its tile
+  tile: "tint", // "primary" | "deep" | "tint" | "plain": which shade of the site color fills its tile
 }
 ```
 
@@ -84,7 +84,8 @@ Each app is its own chunk, so large dependencies only load on that app's page.
 These keep apps consistent and avoid the bugs fixed in the October 2026 cleanup.
 
 **Accounts.** Use `account` from `useAuth()` for anything that requires being signed in. `user` can also be
-an anonymous identity left over from retired guest play, which should be treated as signed out.
+an anonymous guest identity (Who's In creates one when somebody answers without an account), which should be
+treated as signed out.
 
 **Loading data.** Load Firestore data with `useAsync(key, loader)` from `lib/hooks/use-async`. Put the loader at
 module level and include the user id in the key, so a slow response for a previous account is never shown.

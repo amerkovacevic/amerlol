@@ -7,6 +7,7 @@ export const TILE_COLORS: Record<TileColor, string> = {
   primary: "bg-primary text-primary-foreground",
   deep: "bg-deep text-deep-foreground",
   tint: "bg-tint text-tint-foreground",
+  plain: "bg-card text-card-foreground",
 }
 
 export function AppTile({ app }: { app: AppEntry }) {

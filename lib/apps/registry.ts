@@ -3,7 +3,7 @@ import type { SettingsAppId } from "./settings"
 export type AppId = SettingsAppId
 
 /** Which shade of the chosen site color fills the app's tile. */
-export type TileColor = "primary" | "deep" | "tint"
+export type TileColor = "primary" | "deep" | "tint" | "plain"
 
 export interface AppEntry {
   appId: AppId
@@ -31,6 +31,12 @@ export const APP_REGISTRY: AppEntry[] = [
     name: "Let Me Google That",
     description: "For when someone asks you a question they could have googled.",
     tile: "tint",
+  },
+  {
+    appId: "whos-in",
+    name: "Who's In",
+    description: "Getting ten people to one soccer game, without the 200 messages.",
+    tile: "plain",
   },
 ]
 

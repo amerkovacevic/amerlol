@@ -18,8 +18,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   // Shared LMGTFY links should not reveal the joke in their preview.
   const isLmgtfy = app.appId === "lmgtfy"
-  const shareTitle = isLmgtfy ? "Hmm, I wonder..." : `${app.name} | amer.lol`
-  const description = isLmgtfy ? "Let me Google that for you!" : app.description
+  // Who's In links mostly land in group chats, so their preview asks the question.
+  const isWhosIn = app.appId === "whos-in"
+  const shareTitle = isLmgtfy ? "Hmm, I wonder..." : isWhosIn ? "You in?" : `${app.name} | amer.lol`
+  const description = isLmgtfy
+    ? "Let me Google that for you!"
+    : isWhosIn
+      ? "Tap to say you're in or out. No account needed."
+      : app.description
 
   return {
     title: isLmgtfy ? shareTitle : app.name,

@@ -54,6 +54,74 @@ service cloud.firestore {
           (!preferenceKeys().hasAny(["showQueryInAnimation"]) || (request.resource.data.showQueryInAnimation is bool));
         allow delete: if false;
       }
+
+      // Who's In settings subcollection
+      match /whosInSettings/{settingsId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if isPreferenceWrite(userId, settingsId, ["defaultSpots","hostPlays"]) &&
+          (!preferenceKeys().hasAny(["defaultSpots"]) || (request.resource.data.defaultSpots is int && request.resource.data.defaultSpots >= 2 && request.resource.data.defaultSpots <= 60)) &&
+          (!preferenceKeys().hasAny(["hostPlays"]) || (request.resource.data.hostPlays is bool));
+        allow delete: if false;
+      }
+    }
+
+    // Who's In games
+    // Document structure: /whosInGames/{gameId}, with one /players/{playerId} per answer
+    // Security: The unguessable game id is the invitation. Anyone holding it can read the game and answer for
+    // themselves (guests use an anonymous identity); games cannot be listed except by their own host.
+    match /whosInGames/{gameId} {
+      function isGame(data) {
+        return data.keys().hasOnly(['title', 'place', 'note', 'startsAt', 'spots', 'teamCount', 'teams', 'cancelled',
+            'createdBy', 'hostName', 'createdAt', 'updatedAt']) &&
+          data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+          data.place is string && data.place.size() <= 80 &&
+          data.note is string && data.note.size() <= 300 &&
+          data.startsAt is timestamp &&
+          data.spots is int && data.spots >= 2 && data.spots <= 60 &&
+          data.teamCount is int && data.teamCount in [0, 2, 3, 4] &&
+          data.teams is map && data.teams.size() <= 60 &&
+          data.cancelled is bool &&
+          data.hostName is string && data.hostName.size() <= 60 &&
+          data.updatedAt == request.time;
+      }
+      function isHost() {
+        return request.auth.uid == get(/databases/$(database)/documents/whosInGames/$(gameId)).data.createdBy;
+      }
+
+      allow get: if true;
+      allow list: if request.auth != null && resource.data.createdBy == request.auth.uid;
+      // Hosting needs a real account, so the game can be managed from any device.
+      allow create: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        isGame(request.resource.data);
+      allow update: if request.auth != null && request.auth.uid == resource.data.createdBy &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdBy', 'createdAt', 'hostName']) &&
+        isGame(request.resource.data);
+      allow delete: if request.auth != null && request.auth.uid == resource.data.createdBy;
+
+      match /players/{playerId} {
+        function isPlayer(data) {
+          return data.keys().hasOnly(['name', 'going', 'addedBy', 'joinedAt']) &&
+            data.name is string && data.name.size() >= 1 && data.name.size() <= 30 &&
+            data.going is bool &&
+            data.addedBy is string;
+        }
+        allow read: if true;
+        allow create: if request.auth != null && isPlayer(request.resource.data) &&
+          request.resource.data.addedBy == request.auth.uid &&
+          request.resource.data.joinedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/whosInGames/$(gameId)) &&
+          (playerId == request.auth.uid || isHost());
+        // Changing an answer goes to the back of the line; nobody can write an earlier time.
+        allow update: if request.auth != null && isPlayer(request.resource.data) &&
+          (playerId == request.auth.uid || isHost()) &&
+          request.resource.data.addedBy == resource.data.addedBy &&
+          (request.resource.data.joinedAt == request.time ||
+            (request.resource.data.joinedAt == resource.data.joinedAt &&
+              request.resource.data.going == resource.data.going));
+        allow delete: if request.auth != null && (playerId == request.auth.uid || isHost());
+      }
     }
 
     // Username reservations

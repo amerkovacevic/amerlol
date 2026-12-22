@@ -29,6 +29,7 @@ const APP_COMPONENTS: Record<AppId, React.ComponentType> = {
   "secret-santa": lazy(() =>
     import("@/components/apps/secret-santa/secret-santa-main").then((m) => m.SecretSantaMain)
   ),
+  "whos-in": lazy(() => import("@/components/apps/whos-in/whos-in-main").then((m) => m.WhosInMain)),
   lmgtfy: lazy(() => import("@/components/apps/lmgtfy/lmgtfy-main").then((m) => m.LMGTFYMain)),
 }
 

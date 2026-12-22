@@ -23,14 +23,17 @@ export default function HomePage() {
         {APP_REGISTRY.map((app) => (
           <AppTile key={app.appId} app={app} />
         ))}
-        <section className="flex min-h-[23rem] flex-col rounded-xl bg-card p-7 sm:p-9">
-          <h2 className="text-3xl font-extrabold leading-none sm:text-4xl">Pick a color</h2>
-          <p className="mt-3 max-w-[21rem] text-lg leading-snug">
+      </div>
+
+      <section className="mt-16 flex flex-col gap-x-12 gap-y-6 md:flex-row md:items-center">
+        <div className="md:w-80 md:shrink-0">
+          <h2 className="text-3xl font-extrabold leading-none">Pick a color</h2>
+          <p className="mt-3 text-lg leading-snug">
             It paints the whole site, and it&apos;ll still be there when you come back.
           </p>
-          <ColorPicker className="mt-auto" />
-        </section>
-      </div>
+        </div>
+        <ColorPicker className="flex-1" />
+      </section>
     </main>
   )
 }

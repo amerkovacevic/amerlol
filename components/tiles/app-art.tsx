@@ -68,6 +68,40 @@ function SearchBox() {
   )
 }
 
+/** Ten spots, nine taken. The last one fills in on hover. */
+function Spots() {
+  return (
+    <svg viewBox="0 0 304 118" className="h-full w-full overflow-visible">
+      {Array.from({ length: 10 }, (_, index) => (
+        <g
+          key={index}
+          transform={`translate(${(index % 5) * 62} ${Math.floor(index / 5) * 62})`}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {index === 9 && (
+            <rect
+              x="2"
+              y="2"
+              width="52"
+              height="52"
+              rx="12"
+              stroke="hsl(var(--input))"
+              strokeWidth="4"
+              strokeDasharray="9 9"
+            />
+          )}
+          <g className={index === 9 ? "art-spot" : undefined}>
+            <rect width="56" height="56" rx="14" fill="hsl(var(--primary))" />
+            <path d="M15 30 L25 40 L42 18" stroke="hsl(var(--primary-foreground))" strokeWidth="8" />
+          </g>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 const ART: Record<AppId, { Art: () => React.ReactNode; tile: string; masthead: string }> = {
   "next-watch": {
     Art: Wheel,
@@ -78,6 +112,11 @@ const ART: Record<AppId, { Art: () => React.ReactNode; tile: string; masthead: s
     Art: Present,
     tile: "-bottom-3 right-8 h-44 w-44 sm:h-52 sm:w-52",
     masthead: "-bottom-10 right-14 h-44 w-44",
+  },
+  "whos-in": {
+    Art: Spots,
+    tile: "bottom-9 left-7 w-[17.5rem] sm:left-9 sm:w-[22rem]",
+    masthead: "bottom-10 right-10 w-72",
   },
   lmgtfy: {
     Art: SearchBox,

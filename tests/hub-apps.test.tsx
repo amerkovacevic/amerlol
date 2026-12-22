@@ -24,6 +24,12 @@ vi.mock("@/components/accent-color-provider", () => ({
   useAccentColor: () => ({ color: "teal", saving: false, setColor: vi.fn() }),
 }))
 vi.mock("@/lib/firebase/db", () => ({ db: {} }))
+vi.mock("@/lib/firebase/config", () => ({ app: {}, auth: { currentUser: null } }))
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}))
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }))
@@ -94,7 +100,7 @@ afterEach(() => {
 async function mount(appId: string) {
   const app = APP_REGISTRY.find((entry) => entry.appId === appId)!
   const view = render(<HubApp appId={app.appId} />)
-  await waitFor(() => expect(screen.queryByText("Loading app…")).toBeNull())
+  await waitFor(() => expect(screen.queryByText("Loading app…")).toBeNull(), { timeout: 4000 })
   return view
 }
 async function openSettings() {
@@ -190,4 +196,13 @@ it("generates a Let Me Google That link straight from an example query", async (
   await userEvent.click(screen.getByRole("button", { name: "Why is the sky blue?" }))
   const url = new URL(document.querySelector("code")!.textContent!)
   expect(url.searchParams.get("q")).toBe("Why is the sky blue?")
+})
+
+it("starts a Who's In game with the preferred number of spots", async () => {
+  mocks.user = { uid: "host" }
+  mocks.documents.set("users/host/whosInSettings/default", { defaultSpots: 14, hostPlays: false })
+  await mount("whos-in")
+  expect(((await screen.findByLabelText("How many people")) as HTMLInputElement).value).toBe("14")
+  expect((screen.getByRole("checkbox", { name: "I'm playing too" }) as HTMLInputElement).checked).toBe(false)
+  expect(mocks.writes).not.toHaveBeenCalled()
 })

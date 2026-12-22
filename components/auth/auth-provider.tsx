@@ -5,7 +5,7 @@ import { onAuthStateChanged, signOut as firebaseSignOut, type User } from "fireb
 import { auth } from "@/lib/firebase/config"
 
 interface AuthContextType {
-  /** Any Firebase identity, including anonymous ones left over from retired guest play. */
+  /** Any Firebase identity, including the anonymous one a guest gets when answering a Who's In link. */
   user: User | null
   /** The registered account. Anonymous guests count as signed out everywhere in the UI. */
   account: User | null

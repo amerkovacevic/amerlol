@@ -221,6 +221,19 @@
 .art-lid {
   transform-origin: 0% 100%;
 }
+.art-spot {
+  opacity: 0;
+  transform: scale(0.4);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1),
+    opacity 0.15s;
+}
+a:is(:hover, :focus-visible) .art-spot {
+  opacity: 1;
+  transform: none;
+}
 .art-caret {
   animation: caret 1.1s steps(1) infinite;
 }
