@@ -14,7 +14,12 @@ import { toast } from "sonner"
 import { Loader2, User as UserIcon, AtSign, Lock, Palette, Save } from "lucide-react"
 import { useAccentColor } from "@/components/accent-color-provider"
 import { THEME_COLORS, type ThemeColor } from "@/lib/theme-colors"
-import { getUsernameError, USERNAME_MAX_LENGTH } from "@/lib/account/username"
+import {
+  getUsernameError,
+  USERNAME_MAX_LENGTH,
+  USERNAME_TAKEN_CODE,
+  USERNAME_TAKEN_MESSAGE,
+} from "@/lib/account/username"
 import {
   getAuthErrorMessage,
   getDataErrorMessage,
@@ -79,20 +84,24 @@ export function AccountSettings() {
 
     setSaving(true)
     try {
-      if (profile.displayName !== user.displayName) {
-        await updateProfile(user, { displayName: profile.displayName })
-      }
-      // Firestore mirrors Auth's name and email so other people can see them.
+      // First, because it fails when the username is taken. Firestore mirrors Auth's name and email so other people can see them.
       await saveProfile(user.uid, {
         username: profile.username,
         displayName: profile.displayName,
         email: user.email || "",
       })
+      if (profile.displayName !== user.displayName) {
+        await updateProfile(user, { displayName: profile.displayName })
+      }
       setEdits({})
       toast.success("Profile updated successfully")
     } catch (error) {
       logUnexpectedError("account:profile", error)
-      toast.error(getDataErrorMessage(error, "update your profile"))
+      toast.error(
+        getErrorCode(error) === USERNAME_TAKEN_CODE
+          ? USERNAME_TAKEN_MESSAGE
+          : getDataErrorMessage(error, "update your profile")
+      )
     } finally {
       setSaving(false)
     }

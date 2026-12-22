@@ -53,7 +53,8 @@ To add an app, follow [docs/creating-new-apps.md](docs/creating-new-apps.md). Op
 ## Data
 
 `firestore.rules` is the source of truth for the data model. Per-user data lives under `users/{uid}`
-(profile fields plus one settings subcollection per app); shared data lives in `secretSantaExchanges`. Settings validators in the rules are
+(profile fields plus one settings subcollection per app); shared data lives in `secretSantaExchanges`.
+`usernames/{lowercase name}` reserves each @username for one account; `saveProfile` keeps it in step. Settings validators in the rules are
 generated from `lib/apps/settings.ts` with `npm run generate:settings-rules`.
 
 ## Checks

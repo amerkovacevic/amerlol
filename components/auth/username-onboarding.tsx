@@ -7,7 +7,13 @@ import { saveProfile, useProfile, useSignUpUsername } from "@/components/auth/pr
 import { UsernameField } from "@/components/auth/username-field"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { getUsernameError, suggestUsername } from "@/lib/account/username"
+import {
+  getUsernameError,
+  suggestUsername,
+  USERNAME_TAKEN_CODE,
+  USERNAME_TAKEN_MESSAGE,
+} from "@/lib/account/username"
+import { getErrorCode } from "@/lib/firebase/user-facing-errors"
 
 /** Asks for a username when an account has none: Google sign-ups, or a sign-up whose save failed. */
 export function UsernameOnboarding() {
@@ -20,10 +26,12 @@ export function UsernameOnboarding() {
   const [saving, setSaving] = React.useState(false)
   const [savedFor, setSavedFor] = React.useState<string | null>(null)
 
-  const username = draft ?? (signUp?.username || suggestUsername(user?.displayName, user?.email))
+  const username =
+    draft ?? ((!signUp?.savedFor && signUp?.username) || suggestUsername(user?.displayName, user?.email))
   const open = Boolean(
     user &&
       !signUp?.saving &&
+      signUp?.savedFor !== user.uid &&
       savedFor !== user.uid &&
       (profile.status === "ready" || profile.status === "error") &&
       !profile.username
@@ -48,8 +56,12 @@ export function UsernameOnboarding() {
         ...(user.displayName ? { displayName: user.displayName } : {}),
       })
       setSavedFor(user.uid)
-    } catch {
-      setError("We couldn't save your username. Please try again.")
+    } catch (cause) {
+      setError(
+        getErrorCode(cause) === USERNAME_TAKEN_CODE
+          ? USERNAME_TAKEN_MESSAGE
+          : "We couldn't save your username. Please try again."
+      )
     } finally {
       setSaving(false)
     }
@@ -77,7 +89,7 @@ export function UsernameOnboarding() {
           <UsernameField
             id="first-username"
             value={username}
-            error={error}
+            error={error || (draft === null && signUp?.error) || ""}
             onChange={(next) => {
               setDraft(next)
               setError("")

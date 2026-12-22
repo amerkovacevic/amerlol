@@ -34,3 +34,11 @@ export function suggestUsername(displayName?: string | null, email?: string | nu
   }
   return ""
 }
+
+export const USERNAME_TAKEN_CODE = "username-taken"
+export const USERNAME_TAKEN_MESSAGE = "That username is taken. Try another one."
+
+/** Usernames are unique regardless of case: @Amer and @amer are the same name. */
+export function usernameKey(username: string): string {
+  return username.toLowerCase()
+}

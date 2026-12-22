@@ -12,6 +12,9 @@ const mocks = vi.hoisted(() => ({
   render: () => {},
   create: vi.fn(),
   setDoc: vi.fn(),
+  taken: new Set<string>(),
+  /** Taken between the availability check and the save. */
+  takenLate: new Set<string>(),
   onProfile: (() => {}) as (data: Record<string, unknown> | undefined) => void,
 }))
 vi.mock("@/components/auth/auth-provider", () => ({ useAuth: () => ({ account: mocks.account }) }))
@@ -27,8 +30,21 @@ vi.mock("@/lib/firebase/db", () => ({ db: {} }))
 vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, ...path: string[]) => path.join("/"),
   serverTimestamp: () => "server-time",
-  getDoc: async () => ({ exists: () => false }),
-  setDoc: mocks.setDoc,
+  getDoc: async (ref: string) => ({ exists: () => mocks.taken.has(ref) }),
+  // Resolves once the profile write does, like a commit.
+  runTransaction: async (_db: unknown, run: (transaction: unknown) => Promise<void>) => {
+    const writes: unknown[] = []
+    await run({
+      get: async (ref: string) => ({
+        ref,
+        exists: () => mocks.taken.has(ref) || mocks.takenLate.has(ref),
+        data: () => (mocks.taken.has(ref) || mocks.takenLate.has(ref) ? { uid: "someone-else" } : undefined),
+      }),
+      set: (...args: unknown[]) => writes.push(mocks.setDoc(...args)),
+      delete: () => {},
+    })
+    await Promise.all(writes)
+  },
   onSnapshot: (_ref: string, next: (snapshot: unknown) => void) => {
     mocks.onProfile = (data) => next({ data: () => data })
     mocks.onProfile(undefined)
@@ -57,6 +73,8 @@ const prompt = () => screen.queryByRole("dialog", { name: "Choose your @username
 
 beforeEach(() => {
   mocks.account = null
+  mocks.taken.clear()
+  mocks.takenLate.clear()
   mocks.create.mockReset().mockImplementation(async (_auth: unknown, email: string) => {
     const user: Account = { uid: "new", displayName: null, email }
     mocks.account = user
@@ -79,12 +97,10 @@ async function signUp(username: string) {
 it("saves the username from the sign-up form without a second prompt", async () => {
   let finishSaving = () => {}
   mocks.setDoc.mockImplementation(
-    () =>
+    (ref: string) =>
+      ref === "users/new" &&
       new Promise<void>((resolve) => {
-        finishSaving = () => {
-          mocks.onProfile({ username: "movie_fan" })
-          resolve()
-        }
+        finishSaving = resolve
       })
   )
   await signUp("movie_fan")
@@ -97,8 +113,11 @@ it("saves the username from the sign-up form without a second prompt", async () 
   )
   await settle()
   expect(prompt()).toBeNull()
+  // The save resolves before the live profile shows the new username.
   await act(async () => finishSaving())
   await settle()
+  expect(prompt()).toBeNull()
+  act(() => mocks.onProfile({ username: "movie_fan" }))
   expect(prompt()).toBeNull()
 })
 
@@ -112,7 +131,6 @@ it("falls back to the prompt, keeping the typed username, when saving it fails",
   mocks.setDoc.mockRejectedValueOnce(new Error("offline"))
   await signUp("movie_fan")
   await waitFor(() => expect(prompt()).toBeTruthy())
-  expect(mocks.setDoc).toHaveBeenCalledTimes(1)
   expect((screen.getByLabelText("Username") as HTMLInputElement).value).toBe("movie_fan")
 })
 
@@ -122,4 +140,19 @@ it("keeps the form open when the account can't be created", async () => {
   await settle()
   expect(mocks.setDoc).not.toHaveBeenCalled()
   expect((screen.getByLabelText("Username") as HTMLInputElement).value).toBe("movie_fan")
+})
+
+it("says a username is taken without creating an account", async () => {
+  mocks.taken.add("usernames/movie_fan")
+  await signUp("Movie_Fan")
+  expect((await screen.findByRole("alert")).textContent).toBe("That username is taken. Try another one.")
+  expect(mocks.create).not.toHaveBeenCalled()
+})
+
+it("asks for another username when someone takes it during sign-up", async () => {
+  mocks.takenLate.add("usernames/movie_fan")
+  await signUp("movie_fan")
+  await waitFor(() => expect(prompt()).toBeTruthy())
+  expect(screen.getByRole("alert").textContent).toBe("That username is taken. Try another one.")
+  expect(mocks.setDoc).not.toHaveBeenCalled()
 })

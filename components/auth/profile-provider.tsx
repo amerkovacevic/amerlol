@@ -16,10 +16,13 @@ const LOADING: Profile = { status: "loading", username: null, accentColor: undef
 
 const ProfileContext = React.createContext<Profile>(SIGNED_OUT)
 
-/** The username typed into the sign-up form, while it is being saved or after saving it failed. */
+/** The username typed into the sign-up form, and how saving it went. */
 interface SignUpUsername {
   username: string
   saving: boolean
+  error?: string
+  /** The account it was saved for; the live profile catches up a moment later. */
+  savedFor?: string
 }
 const SignUpContext = React.createContext<{
   signUp: SignUpUsername | null
@@ -83,4 +86,10 @@ export function useSignUpUsername() {
 export async function saveProfile(...args: Parameters<typeof import("@/lib/account/profile").saveProfile>) {
   const { saveProfile } = await import("@/lib/account/profile")
   return saveProfile(...args)
+}
+
+/** Whether an account already has this username; loads Firestore on demand. */
+export async function isUsernameTaken(username: string) {
+  const { isUsernameTaken } = await import("@/lib/account/profile")
+  return isUsernameTaken(username)
 }

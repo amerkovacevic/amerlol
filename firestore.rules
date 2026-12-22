@@ -10,12 +10,29 @@ service cloud.firestore {
         request.resource.data.updatedAt == request.time &&
         (request.method == 'create' || !preferenceKeys().hasAny(['createdAt']));
     }
+    // A username is reserved by usernames/{lowercase name} = { uid }, so no two accounts can share one.
+    function usernameClaim(username) {
+      return /databases/$(database)/documents/usernames/$(username.lower());
+    }
+    function claimedAfter(username, userId) {
+      return existsAfter(usernameClaim(username)) && getAfter(usernameClaim(username)).data.uid == userId;
+    }
+    // An unchanged username is always fine. A new one must be reserved, and the old one released, in the same write.
+    function isUsernameWrite(userId, before, after) {
+      return before == after ||
+        (after is string && after.matches('^[a-zA-Z0-9_]{3,24}$') && claimedAfter(after, userId) &&
+          (before == null || before.lower() == after.lower() || !claimedAfter(before, userId)));
+    }
     // Users can only read/write their own data
     // Document structure: /users/{userId}
     // Fields: username, email, displayName, createdAt, updatedAt
     // Security: Only the authenticated user whose UID matches the document ID can access
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId &&
+        isUsernameWrite(userId, null, request.resource.data.get('username', null));
+      allow update: if request.auth != null && request.auth.uid == userId &&
+        isUsernameWrite(userId, resource.data.get('username', null), request.resource.data.get('username', null));
       
       // Secret Santa settings subcollection
       // Document structure: /users/{userId}/secretSantaSettings/{settingsId}
@@ -37,6 +54,22 @@ service cloud.firestore {
           (!preferenceKeys().hasAny(["showQueryInAnimation"]) || (request.resource.data.showQueryInAnimation is bool));
         allow delete: if false;
       }
+    }
+
+    // Username reservations
+    // Document structure: /usernames/{lowercase username}
+    // Fields: uid, createdAt
+    // Security: Anyone can check one name (sign-up does, before an account exists); names cannot be listed
+    match /usernames/{name} {
+      allow get: if true;
+      allow create: if request.auth != null &&
+        request.resource.data.keys().hasOnly(['uid', 'createdAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() == name;
+      // Released only when the account moves to another username.
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() != name;
     }
 
     // Secret Santa Exchanges collection

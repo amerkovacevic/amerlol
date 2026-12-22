@@ -9,15 +9,15 @@ import {
 } from "firebase/auth"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
-import { saveProfile, useSignUpUsername } from "@/components/auth/profile-provider"
+import { isUsernameTaken, saveProfile, useSignUpUsername } from "@/components/auth/profile-provider"
 import { UsernameField } from "@/components/auth/username-field"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { getUsernameError } from "@/lib/account/username"
+import { getUsernameError, USERNAME_TAKEN_CODE, USERNAME_TAKEN_MESSAGE } from "@/lib/account/username"
 import { auth } from "@/lib/firebase/config"
-import { getAuthErrorMessage, logUnexpectedError } from "@/lib/firebase/user-facing-errors"
+import { getAuthErrorMessage, getErrorCode, logUnexpectedError } from "@/lib/firebase/user-facing-errors"
 
 type AuthMode = "signin" | "signup"
 
@@ -68,7 +68,7 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
       const { user } = await createUserWithEmailAndPassword(auth, email, password)
       created = true
       await saveProfile(user.uid, { username, email: user.email || email })
-      setSignUp(null)
+      setSignUp({ username, saving: false, savedFor: user.uid })
     } catch (error) {
       if (!created) {
         setSignUp(null)
@@ -76,11 +76,12 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
       }
       // The account is fine; the username prompt takes over with what they typed.
       logUnexpectedError("auth:username", error)
-      setSignUp({ username, saving: false })
+      const taken = getErrorCode(error) === USERNAME_TAKEN_CODE
+      setSignUp({ username, saving: false, error: taken ? USERNAME_TAKEN_MESSAGE : undefined })
     }
   }
 
-  const handleEmailSubmit = (event: React.FormEvent) => {
+  const handleEmailSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!signingUp) {
       void run(() => signInWithEmailAndPassword(auth, email, password), "Signed in successfully")
@@ -89,6 +90,13 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
     const invalid = getUsernameError(username)
     if (invalid) {
       setUsernameError(invalid)
+      return
+    }
+    setLoading(true)
+    // If this check can't run, saving the username still enforces it.
+    if (await isUsernameTaken(username).catch(() => false)) {
+      setLoading(false)
+      setUsernameError(USERNAME_TAKEN_MESSAGE)
       return
     }
     void run(createAccount, "Account created successfully")
