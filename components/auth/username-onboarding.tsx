@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AtSign, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useAuth } from "@/components/auth/auth-provider"
 import { saveProfile, useProfile, useSignUpUsername } from "@/components/auth/profile-provider"
 import { UsernameField } from "@/components/auth/username-field"
@@ -76,9 +76,6 @@ export function UsernameOnboarding() {
         onPointerDownOutside={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <div className="mb-2 grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary">
-            <AtSign className="h-5 w-5" aria-hidden="true" />
-          </div>
           <DialogTitle>Choose your @username</DialogTitle>
           <DialogDescription>
             This is how you’ll appear across amer.lol. You can change it later in Account Settings.

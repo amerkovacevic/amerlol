@@ -1,12 +1,12 @@
-import { BackgroundFX } from "@/components/fx/background-fx"
+import { Footer } from "@/components/layout/footer"
 import { SiteHeader } from "@/components/layout/site-header"
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <BackgroundFX />
+    <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      {children}
-    </>
+      <div className="flex-1">{children}</div>
+      <Footer />
+    </div>
   )
 }

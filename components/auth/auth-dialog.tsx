@@ -128,7 +128,7 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
           Continue with Google
         </Button>
 
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <span className="h-px flex-1 bg-border" aria-hidden="true" />
           or use your email
           <span className="h-px flex-1 bg-border" aria-hidden="true" />
@@ -187,7 +187,7 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
           </Button>
         </form>
 
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-muted-foreground">
           {signingUp ? "Already have an account?" : "New here?"}{" "}
           <Button
             type="button"

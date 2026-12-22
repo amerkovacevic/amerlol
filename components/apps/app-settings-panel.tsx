@@ -179,13 +179,13 @@ function SettingField({
           type="checkbox"
           checked={value}
           onChange={(event) => onChange(event.target.checked)}
-          className="h-5 w-5"
+          className="h-5 w-5 accent-primary"
         />
       </div>
     )
   if (field instanceof z.ZodObject)
     return (
-      <fieldset className="space-y-3 rounded-md border p-4">
+      <fieldset className="space-y-3 rounded-xl border-2 p-4">
         <legend>{label}</legend>
         {Object.entries(value as SettingsValues).map(([key, enabled]) => (
           <div key={key} className="flex justify-between">
@@ -215,7 +215,7 @@ function SettingField({
           id={id}
           value={String(value)}
           onChange={(event) => onChange(event.target.value)}
-          className="flex h-10 w-full rounded-md border bg-background px-3 text-sm"
+          className="flex h-11 w-full rounded-lg border-2 border-input bg-card px-3 text-base"
         >
           {field.options.map(String).map((option) => (
             <option key={option} value={option}>

@@ -146,7 +146,7 @@ function LostAndFoundPage() {
   }
 
   const openRandomApp = () => {
-    const apps = APP_REGISTRY.filter((app) => app.status !== "comingSoon")
+    const apps = APP_REGISTRY
     router.push(`/a/${apps[Math.floor(Math.random() * apps.length)].appId}`)
   }
 
@@ -158,7 +158,7 @@ function LostAndFoundPage() {
 
   if (classified) return <Classified onExit={() => setClassified(false)} />
 
-  const path = `amer.lol${pathname || "/somewhere"}`
+  const path = `amer.lol${hydrated && pathname ? pathname : "/somewhere"}`
   const warning = TOUCH_WARNINGS[touches] ?? ""
   const pageFound = falseHope === "found" || falseHope === "loading"
 
@@ -172,7 +172,7 @@ function LostAndFoundPage() {
         <button
           aria-label="Decorative 404"
           onClick={hit404}
-          className={`nf-backdrop absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none bg-transparent font-space-grotesk text-[42vw] font-black leading-none tracking-[-.1em] text-foreground/[.035] outline-none transition-colors hover:text-primary/[.055] dark:text-white/[.035] ${broken ? "nf-fall" : ""}`}
+          className={`nf-backdrop absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none bg-transparent display text-[42vw] font-black leading-none tracking-[-.1em] text-foreground/[.035] outline-none transition-colors hover:text-primary/[.055] dark:text-white/[.035] ${broken ? "nf-fall" : ""}`}
         >
           404
         </button>
@@ -186,7 +186,7 @@ function LostAndFoundPage() {
           </motion.p>
         )}
         <motion.section layout className="relative z-10 w-full max-w-3xl">
-          <div className="mb-4 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[.2em] text-muted-foreground">
+          <div className="mb-4 flex items-center justify-between px-1 text-sm font-medium text-muted-foreground">
             <span>Amer.lol Lost &amp; Found Department</span>
             {count > 0 && (
               <span>
@@ -194,7 +194,7 @@ function LostAndFoundPage() {
               </span>
             )}
           </div>
-          <div className="rounded-2xl border bg-card/90 p-5 shadow-2xl backdrop-blur-xl sm:p-9">
+          <div className="rounded-[2rem] bg-card p-6 sm:p-10">
             <AnimatePresence mode="wait">
               <motion.div
                 key={pageFound ? "200" : broken ? "405" : "404"}
@@ -206,10 +206,10 @@ function LostAndFoundPage() {
                   <Success loading={falseHope === "loading"} />
                 ) : (
                   <>
-                    <p className="mb-2 text-xs font-bold uppercase tracking-[.24em] text-primary">
+                    <p className="mb-2 font-bold text-primary">
                       {broken ? "405 · 404 Not Found" : "You have entered the void"}
                     </p>
-                    <h1 className="break-all text-3xl font-bold tracking-tight sm:text-5xl">
+                    <h1 className="break-all text-3xl font-black sm:text-5xl">
                       {broken ? "Great. You lost the error page." : path}
                     </h1>
                     {falseHope === "lost" && (
@@ -226,12 +226,8 @@ function LostAndFoundPage() {
                             onClick={tapCaseNumber}
                             className="bg-background p-3 text-left"
                           >
-                            <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
-                              Case Number
-                            </span>
-                            <span className="mt-1 block font-mono text-xs font-semibold">
-                              {hydrated ? caseNumber : "----"}
-                            </span>
+                            <span className="block text-sm text-muted-foreground">Case Number</span>
+                            <span className="mt-0.5 block font-bold">{hydrated ? caseNumber : "----"}</span>
                           </button>
                         </div>
                         <div className="flex flex-col gap-2 sm:flex-row">
@@ -306,8 +302,8 @@ function LostAndFoundPage() {
 function Report({ label, value }: { label: string; value: string }) {
   return (
     <div className="bg-background p-3">
-      <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
-      <span className="mt-1 block text-xs font-semibold">{value}</span>
+      <span className="block text-sm text-muted-foreground">{label}</span>
+      <span className="mt-0.5 block font-bold">{value}</span>
     </div>
   )
 }
@@ -392,12 +388,12 @@ function Classified({ onExit }: { onExit: () => void }) {
 function Completion({ onClose }: { onClose: () => void }) {
   return (
     <motion.div
-      className="fixed inset-0 z-[90] grid place-items-center bg-background/95 p-5 text-center backdrop-blur"
+      className="fixed inset-0 z-[90] grid place-items-center bg-background p-5 text-center"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
       <div>
-        <p className="text-xs font-bold uppercase tracking-[.3em] text-primary">5 / 5 secrets found</p>
+        <p className="font-bold text-primary">5 / 5 secrets found</p>
         <h2 className="mt-4 text-4xl font-black sm:text-6xl">YOU FOUND EVERYTHING.</h2>
         <p className="mx-auto mt-4 max-w-md text-muted-foreground">
           I don't know whether to congratulate you
@@ -405,7 +401,7 @@ function Completion({ onClose }: { onClose: () => void }) {
           or ask why you spent this much time on a 404 page.
         </p>
         <div className="mx-auto my-8 max-w-sm rounded-xl border border-primary/30 p-4">
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Achievement unlocked</p>
+          <p className="text-sm text-muted-foreground">Achievement unlocked</p>
           <p className="text-2xl font-bold">TOUCH GRASS</p>
           <p className="text-xs text-muted-foreground">Discovered every Amer.lol 404 secret.</p>
         </div>

@@ -1,47 +1,48 @@
-"use client"
-
 import * as React from "react"
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
 import { SignInReminder } from "@/components/auth/sign-in-reminder"
-import { Button } from "@/components/ui/button"
+import { AppArt } from "@/components/tiles/app-art"
+import { TILE_COLORS } from "@/components/tiles/app-tile"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { AppEntry } from "@/lib/apps/registry"
+import { cn } from "@/lib/utils"
 
 interface AppShellLayoutProps {
-  app: Pick<AppEntry, "name" | "description">
+  app: AppEntry
   children: React.ReactNode
   settingsContent: React.ReactNode
 }
 
+/** Every app page: the app's own tile up top, then the app and its settings. */
 export function AppShellLayout({ app, children, settingsContent }: AppShellLayoutProps) {
   return (
-    <main id="main" className="container mx-auto px-4 py-8">
-      <Button asChild variant="ghost" className="mb-6">
-        <Link href="/hub">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Hub
+    <main id="main" className="wrap pb-12 pt-2">
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-[2rem] p-7 sm:rounded-[2.75rem] sm:p-10 md:pr-[25rem]",
+          TILE_COLORS[app.tile]
+        )}
+      >
+        <Link href="/" className="link">
+          All my stuff
         </Link>
-      </Button>
-
-      <div className="mb-8">
-        <h1 className="mb-2 font-space-grotesk text-3xl font-bold md:text-4xl">{app.name}</h1>
-        <p className="text-lg text-muted-foreground">{app.description}</p>
+        <h1 className="mt-6 text-4xl font-black leading-none sm:text-5xl">{app.name}</h1>
+        <p className="mt-3 max-w-[30rem] text-lg leading-snug">{app.description}</p>
+        <div className="hidden md:block">
+          <AppArt appId={app.appId} crop="masthead" />
+        </div>
       </div>
 
-      <div className="mb-6">
-        <SignInReminder />
-      </div>
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList
-          aria-label={`${app.name} sections`}
-          className="h-auto min-h-10 max-w-full flex-wrap justify-start"
-        >
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-        </TabsList>
-        {/* Force-mounted so in-progress games and form input survive visiting Settings. */}
-        <TabsContent value="overview" forceMount className="mt-6 data-[state=inactive]:hidden">
+      <Tabs defaultValue="app" className="mt-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+          <TabsList aria-label={`${app.name} sections`}>
+            <TabsTrigger value="app">App</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+          </TabsList>
+          <SignInReminder />
+        </div>
+        {/* Force-mounted so in-progress input survives visiting Settings. */}
+        <TabsContent value="app" forceMount className="mt-6 data-[state=inactive]:hidden">
           {children}
         </TabsContent>
         <TabsContent value="settings" className="mt-6">

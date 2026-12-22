@@ -2,70 +2,40 @@ import type { SettingsAppId } from "./settings"
 
 export type AppId = SettingsAppId
 
-export type AppCategory = "Utilities" | "Games" | "Experiments" | "Social" | "Visual"
-export type AppStatus = "live" | "beta" | "comingSoon"
+/** Which shade of the chosen site color fills the app's tile. */
+export type TileColor = "primary" | "deep" | "tint"
 
 export interface AppEntry {
   appId: AppId
   name: string
   description: string
-  category: AppCategory
-  tags: string[]
-  status: AppStatus
-  accent: string
-  featured?: boolean
+  tile: TileColor
 }
 
+/** Every app, in the order the home page shows them. */
 export const APP_REGISTRY: AppEntry[] = [
   {
     appId: "next-watch",
     name: "Next Watch",
-    description: "Import your Letterboxd watchlist and let the wheel pick movie night",
-    category: "Games",
-    tags: ["movies", "letterboxd", "watchlist", "picker", "random", "wheel"],
-    status: "live",
-    accent: "from-orange-500 via-emerald-500 to-sky-500",
-    featured: true,
+    description: "Can't agree on a movie? Load your Letterboxd watchlist and let the wheel decide.",
+    tile: "primary",
   },
   {
     appId: "secret-santa",
     name: "Secret Santa",
-    description: "Organize and manage Secret Santa gift exchanges",
-    category: "Social",
-    tags: ["gifts", "santa", "exchange", "holiday", "social"],
-    status: "live",
-    accent: "from-red-500 to-pink-500",
-    featured: true,
+    description: "Set up a gift exchange, let people join, and draw names. Everyone only sees their own.",
+    tile: "deep",
   },
   {
     appId: "lmgtfy",
     name: "Let Me Google That",
-    description: "Generate shareable links that play an animation before redirecting to Google search",
-    category: "Utilities",
-    tags: ["google", "search", "share", "funny", "lmgtfy", "link", "redirect"],
-    status: "live",
-    accent: "from-blue-500 to-cyan-500",
-    featured: true,
+    description: "For when someone asks you a question they could have googled.",
+    tile: "tint",
   },
 ]
 
 export function getAppById(appId: string): AppEntry | undefined {
   return APP_REGISTRY.find((app) => app.appId === appId)
-}
-
-/** Categories that have at least one app, in registry order. */
-export const APP_CATEGORIES: AppCategory[] = [...new Set(APP_REGISTRY.map((app) => app.category))]
-
-export function getFeaturedApps(): AppEntry[] {
-  return APP_REGISTRY.filter((app) => app.featured)
-}
-
-export function searchApps(query: string): AppEntry[] {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return APP_REGISTRY
-  return APP_REGISTRY.filter((app) =>
-    [app.name, app.description, ...app.tags].some((text) => text.toLowerCase().includes(needle))
-  )
 }
 
 export function validateAppRegistry(): { valid: boolean; errors: string[] } {

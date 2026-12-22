@@ -1,7 +1,8 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { HubBrowser } from "../components/hub/hub-browser"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import HomePage from "../app/(site)/page"
+import { AccentColorProvider } from "../components/accent-color-provider"
 import { ProfileProvider, useProfile } from "../components/auth/profile-provider"
 import { UsernameOnboarding } from "../components/auth/username-onboarding"
 import { APP_REGISTRY } from "../lib/apps/registry"
@@ -31,15 +32,23 @@ afterEach(() => {
 
 const flush = () => act(() => new Promise((resolve) => setTimeout(resolve)))
 
-it("lets people recover from a search with no results", async () => {
-  render(<HubBrowser />)
-  fireEvent.change(screen.getByRole("searchbox", { name: "Search apps" }), {
-    target: { value: "no app is called this" },
-  })
-  expect(await screen.findByText("No apps found")).toBeTruthy()
+it("puts every app on the home page and repaints the site from the color tile", async () => {
+  localStorage.clear()
+  render(
+    <AccentColorProvider>
+      <HomePage />
+    </AccentColorProvider>
+  )
+  for (const app of APP_REGISTRY)
+    expect(screen.getByRole("heading", { name: app.name }).closest("a")?.getAttribute("href")).toBe(
+      `/a/${app.appId}`
+    )
 
-  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
-  expect(await screen.findByText(`${APP_REGISTRY.length} apps found`)).toBeTruthy()
+  expect((screen.getByRole("radio", { name: "Teal" }) as HTMLInputElement).checked).toBe(true)
+  fireEvent.click(screen.getByRole("radio", { name: "Rose" }))
+  await waitFor(() => expect(document.documentElement.dataset.accent).toBe("rose"))
+  expect(localStorage.getItem("amerlol:theme-color")).toBe("rose")
+  expect((screen.getByRole("radio", { name: "Rose" }) as HTMLInputElement).checked).toBe(true)
 })
 
 function ProfileStatus() {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Inter, Space_Grotesk } from "next/font/google"
+import { Anybody, Atkinson_Hyperlegible_Next } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/components/auth/auth-provider"
@@ -9,21 +9,25 @@ import { UsernameOnboarding } from "@/components/auth/username-onboarding"
 import { Toaster } from "sonner"
 import { ACCENT_BOOTSTRAP_SCRIPT } from "@/lib/theme-colors"
 
-const inter = Inter({
+const display = Anybody({
   subsets: ["latin"],
-  variable: "--font-inter",
+  axes: ["wdth"],
+  variable: "--font-display",
   display: "swap",
 })
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-space-grotesk",
+const body = Atkinson_Hyperlegible_Next({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-body",
+  // Next has no fallback metrics for this font and warns when asked to use them.
+  adjustFontFallback: false,
   display: "swap",
 })
 
 export const metadata: Metadata = {
   title: { default: "amer.lol", template: "%s | amer.lol" },
-  description: "A playful hub of mini-apps, games and experiments by Amer.",
+  description:
+    "Small things Amer built: a movie night wheel, a Secret Santa drawer, and a way to google it for them.",
   icons: {
     icon: "/favicon.png",
     apple: "/apple-touch-icon.png",
@@ -36,14 +40,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: ACCENT_BOOTSTRAP_SCRIPT }} />
       </head>
-      <body className={`${inter.variable} ${spaceGrotesk.variable} font-sans antialiased`}>
+      <body className={`${display.variable} ${body.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <AuthProvider>
             <ProfileProvider>
               <AccentColorProvider>
                 {children}
                 <UsernameOnboarding />
-                <Toaster position="bottom-right" />
+                <Toaster
+                  position="bottom-right"
+                  toastOptions={{
+                    style: {
+                      background: "hsl(var(--deep))",
+                      color: "hsl(var(--deep-foreground))",
+                      border: "none",
+                      borderRadius: "0.75rem",
+                      font: "inherit",
+                    },
+                  }}
+                />
               </AccentColorProvider>
             </ProfileProvider>
           </AuthProvider>

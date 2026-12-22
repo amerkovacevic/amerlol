@@ -142,7 +142,7 @@ export function SnakeGame({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-background/95 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-background p-4">
       <div className="w-full max-w-lg">
         <div className="mb-3 flex items-center justify-between">
           <div className="font-mono text-sm">
@@ -154,7 +154,7 @@ export function SnakeGame({
           </Button>
         </div>
         <div
-          className="relative aspect-square overflow-hidden rounded-2xl border bg-card shadow-2xl touch-none"
+          className="relative aspect-square overflow-hidden rounded-3xl bg-card touch-none"
           onTouchStart={(event) =>
             (touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY })
           }
@@ -193,7 +193,7 @@ export function SnakeGame({
             404
           </div>
           {dead && (
-            <div className="absolute inset-0 grid place-items-center bg-background/75 backdrop-blur-sm">
+            <div className="absolute inset-0 grid place-items-center bg-background/85">
               <div className="text-center">
                 <h3 className="text-3xl font-bold">GAME OVER</h3>
                 <p className="mb-4 text-sm text-muted-foreground">Even the snake found a dead end.</p>

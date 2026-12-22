@@ -2,18 +2,29 @@
 
 import * as React from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { Check, Clapperboard, FileUp, Plus, Search, Trash2, Upload, X } from "lucide-react"
+import { Plus, Search, X } from "lucide-react"
 import { toast } from "sonner"
+import { FlickFeedAd } from "@/components/apps/next-watch/flickfeed-ad"
 import { useAppSettings } from "@/components/apps/settings-provider"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { isMovieList, parseLetterboxdCsv, safeMovieUrl, type Movie } from "@/lib/apps/watchlist"
 import { useHydrated } from "@/lib/hooks/use-hydrated"
 import { readStorage, writeStorage } from "@/lib/storage"
 
-const COLORS = ["#ff8000", "#00c030", "#40bcf4", "#9b5de5", "#f15bb5", "#f5c518", "#ef476f", "#06d6a0"]
+// Slices alternate between the site color's shades, so the wheel matches whatever color is picked.
+const SLICES = [
+  { fill: "hsl(var(--primary))", text: "hsl(var(--primary-foreground))" },
+  { fill: "hsl(var(--tint))", text: "hsl(var(--tint-foreground))" },
+  { fill: "hsl(var(--deep))", text: "hsl(var(--deep-foreground))" },
+  { fill: "hsl(var(--secondary))", text: "hsl(var(--secondary-foreground))" },
+]
+/** The last slice sits next to the first, so it never repeats its shade. */
+function sliceAt(index: number, count: number) {
+  const repeatsFirst = index > 0 && index === count - 1 && index % SLICES.length === 0
+  return SLICES[repeatsFirst ? 2 : index % SLICES.length]
+}
 const STORAGE_KEY = "next-watch-movies-v1"
 const NO_MOVIES: Movie[] = []
 
@@ -66,7 +77,7 @@ export function NextWatchMain() {
       movies
         .map(
           (_, i) =>
-            `${COLORS[i % COLORS.length]} ${(i / movies.length) * 360}deg ${((i + 1) / movies.length) * 360}deg`
+            `${sliceAt(i, movies.length).fill} ${(i / movies.length) * 360}deg ${((i + 1) / movies.length) * 360}deg`
         )
         .join(", "),
     [movies]
@@ -111,60 +122,27 @@ export function NextWatchMain() {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="space-y-6"
-    >
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h2 className="mb-2 text-2xl font-bold">What are we watching?</h2>
-          <p className="text-muted-foreground">
-            Bring your Letterboxd watchlist. We&apos;ll handle the impossible part.
-          </p>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Download your data from{" "}
-            <a
-              className="font-medium text-primary underline-offset-4 hover:underline"
-              href="https://letterboxd.com/settings/data/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Letterboxd settings
-            </a>
-            , unzip the downloaded file, then select{" "}
-            <span className="font-medium text-foreground">watchlist.csv</span> from inside the folder.
-          </p>
-        </div>
-        <input
-          ref={fileInput}
-          aria-label="Import Letterboxd watchlist CSV"
-          type="file"
-          accept=".csv,text/csv"
-          className="hidden"
-          onChange={(event) => {
-            importFile(event.target.files?.[0])
-            event.target.value = ""
-          }}
-        />
-        <Button variant="outline" onClick={() => fileInput.current?.click()}>
-          <FileUp className="mr-2 h-4 w-4" /> Import Letterboxd CSV
-        </Button>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[1.25fr_.75fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Picker wheel</CardTitle>
-            <CardDescription>Spin to choose one movie from your watchlist.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex min-h-[440px] flex-col items-center justify-center p-4 pt-0 sm:p-6 sm:pt-0">
+    <div>
+      <input
+        ref={fileInput}
+        aria-label="Import Letterboxd watchlist CSV"
+        type="file"
+        accept=".csv,text/csv"
+        className="hidden"
+        onChange={(event) => {
+          importFile(event.target.files?.[0])
+          event.target.value = ""
+        }}
+      />
+      <div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-[1.2fr_.8fr]">
+        <section aria-label="Wheel">
+          <div className="flex flex-col items-center">
             {movies.length ? (
               <>
-                <div className="relative mb-8 grid place-items-center">
-                  <div className="absolute -top-3 z-20 h-0 w-0 border-x-[14px] border-t-[24px] border-x-transparent border-t-foreground drop-shadow-sm" />
+                <div className="relative mb-10 mt-6 grid place-items-center">
+                  <div className="absolute -top-4 z-20 h-0 w-0 border-x-[18px] border-t-[34px] border-x-transparent border-t-foreground" />
                   <div
-                    className="relative aspect-square w-[min(76vw,360px)] rounded-full border-8 border-background shadow-lg ring-1 ring-border"
+                    className="relative aspect-square w-[min(84vw,460px)] rounded-full border-[10px] border-foreground"
                     style={{
                       background: `conic-gradient(${segments})`,
                       transform: `rotate(${rotation}deg)`,
@@ -175,12 +153,16 @@ export function NextWatchMain() {
                     {movies.length <= 14 &&
                       movies.map((movie, i) => {
                         const angle = i * (360 / movies.length) + 180 / movies.length
-                        const flip = angle > 90 && angle < 270
+                        const flip = angle > 180
                         return (
                           <span
                             key={movie.id}
-                            className="absolute left-1/2 top-1/2 flex h-12 w-[42%] origin-left items-center justify-center px-2 text-center text-[9px] font-bold leading-tight text-white drop-shadow-md sm:text-[11px]"
-                            style={{ transform: `rotate(${angle}deg) translateY(-50%)` }}
+                            className="absolute left-1/2 top-1/2 flex h-12 w-[46%] origin-left items-center justify-end pl-14 pr-3 text-center text-xs font-bold leading-tight sm:text-sm"
+                            style={{
+                              // Slices start at the top; text runs outward from the center.
+                              transform: `translateY(-50%) rotate(${angle - 90}deg)`,
+                              color: sliceAt(i, movies.length).text,
+                            }}
                           >
                             <span
                               className="line-clamp-2"
@@ -191,27 +173,25 @@ export function NextWatchMain() {
                           </span>
                         )
                       })}
-                    <div className="absolute inset-[39%] grid place-items-center rounded-full border-4 border-background bg-card text-foreground shadow-md">
-                      <Clapperboard className="h-5 w-5 sm:h-7 sm:w-7" />
-                    </div>
+                    <div className="absolute inset-[42%] rounded-full bg-foreground" />
                   </div>
                 </div>
                 <Button
                   size="lg"
-                  className="min-w-52 text-base font-bold"
+                  className="h-16 rounded-2xl px-10 text-xl"
                   disabled={spinning || movies.length < 2}
                   onClick={spin}
                 >
-                  {spinning ? "Choosing…" : "Spin the wheel"}
+                  {spinning ? "Hold on…" : "Spin it"}
                 </Button>
-                <p className="mt-3 text-center text-xs text-muted-foreground">
-                  Every movie has an equal chance. No overthinking allowed.
+                <p className="mt-4 text-center text-muted-foreground">
+                  {movies.length < 2 ? "Add one more movie to spin." : "Whatever it lands on, you watch."}
                 </p>
               </>
             ) : (
               <button
                 type="button"
-                className={`flex w-full max-w-md flex-col items-center rounded-lg border border-dashed p-12 text-center transition ${dragging ? "border-primary bg-primary/5" : "hover:bg-muted/50"}`}
+                className={`w-full rounded-3xl border-[3px] border-dashed p-8 text-left transition-colors sm:p-12 ${dragging ? "border-foreground bg-tint text-tint-foreground" : "border-input hover:border-foreground"}`}
                 onClick={() => fileInput.current?.click()}
                 onDragOver={(e) => {
                   e.preventDefault()
@@ -224,105 +204,136 @@ export function NextWatchMain() {
                   importFile(e.dataTransfer.files[0])
                 }}
               >
-                <Upload className="mb-4 h-7 w-7 text-muted-foreground" />
-                <span className="font-semibold">Drop watchlist.csv here</span>
-                <span className="mt-2 text-sm text-muted-foreground">
-                  or click to choose it from your unzipped Letterboxd export
+                <span className="display block text-3xl font-extrabold leading-tight sm:text-4xl">
+                  Drop your watchlist.csv here
+                </span>
+                <span className="mt-3 block text-lg">
+                  or click to go find it. You can also just type movies in.
                 </span>
               </button>
             )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <CardTitle>Your watchlist</CardTitle>
-                <CardDescription>Search, add, or remove movies.</CardDescription>
-              </div>
-              <span className="text-sm text-muted-foreground">
+          </div>
+          <p className="mt-8 max-w-xl text-muted-foreground">
+            To get the file, download your data from{" "}
+            <a
+              className="link text-foreground"
+              href="https://letterboxd.com/settings/data/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Letterboxd settings
+            </a>
+            , unzip it, and look for <strong className="text-foreground">watchlist.csv</strong>.
+            {movies.length > 0 && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  className="link text-foreground"
+                  onClick={() => fileInput.current?.click()}
+                >
+                  Import a new one
+                </button>
+              </>
+            )}
+          </p>
+        </section>
+        <div className="space-y-5">
+          <section aria-labelledby="watchlist-title" className="rounded-3xl bg-card p-6">
+            <div className="mb-5 flex items-baseline justify-between gap-4">
+              <h2 id="watchlist-title" className="text-2xl font-extrabold">
+                Your watchlist
+              </h2>
+              <span className="shrink-0 text-muted-foreground">
                 {movies.length} {movies.length === 1 ? "movie" : "movies"}
               </span>
             </div>
-          </CardHeader>
-          <CardContent className="flex h-full max-h-[520px] flex-col">
-            <div className="relative mb-3">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="Find a movie"
-                placeholder="Find a movie…"
-                className="pl-9"
-              />
-            </div>
-            <div className="mb-4 flex gap-2">
-              <Input
-                value={newMovie}
-                onChange={(e) => setNewMovie(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") addMovie()
-                }}
-                aria-label="Add a movie"
-                placeholder="Add a movie"
-              />
-              <Button size="icon" onClick={addMovie} aria-label="Add movie" className="shrink-0">
-                <Plus className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-              <AnimatePresence initial={false}>
-                {visible.map((movie) => {
-                  const index = movies.findIndex((item) => item.id === movie.id)
-                  return (
-                    <motion.div
-                      layout
-                      exit={{ opacity: 0, x: 20 }}
-                      key={movie.id}
-                      className="group flex items-center gap-3 rounded-lg border bg-card px-3 py-3"
-                    >
-                      <span
-                        className="h-8 w-1 shrink-0 rounded-sm"
-                        style={{ background: COLORS[index % COLORS.length] }}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{movie.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {settings.showYear ? movie.year || "Ready to watch" : "Ready to watch"}
-                        </p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground opacity-100 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100"
-                        onClick={() => setMovies(movies.filter((item) => item.id !== movie.id))}
-                        aria-label={`Remove ${movie.name}`}
+            <div className="flex max-h-[34rem] flex-col">
+              <div className="mb-4 flex gap-2">
+                <Input
+                  value={newMovie}
+                  onChange={(e) => setNewMovie(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") addMovie()
+                  }}
+                  aria-label="Add a movie"
+                  placeholder="Add a movie"
+                />
+                <Button size="icon" onClick={addMovie} aria-label="Add movie" className="shrink-0">
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              {movies.length > 8 && (
+                <div className="relative mb-3">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    aria-label="Find a movie"
+                    placeholder="Find a movie…"
+                    className="pl-9"
+                  />
+                </div>
+              )}
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <AnimatePresence initial={false}>
+                  {visible.map((movie) => {
+                    const index = movies.findIndex((item) => item.id === movie.id)
+                    return (
+                      <motion.div
+                        layout
+                        exit={{ opacity: 0, x: 20 }}
+                        key={movie.id}
+                        className="group flex items-center gap-3 border-b py-2.5 last:border-b-0"
                       >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </motion.div>
-                  )
-                })}
-              </AnimatePresence>
-              {!visible.length && (
-                <p className="py-8 text-center text-sm text-muted-foreground">No movies found.</p>
+                        <span
+                          className="h-5 w-5 shrink-0 rounded-[5px]"
+                          style={{ background: sliceAt(index, movies.length).fill }}
+                        />
+                        <p className="min-w-0 flex-1 truncate">
+                          <span className="font-bold">{movie.name}</span>
+                          {settings.showYear && movie.year && (
+                            <span className="ml-2 text-muted-foreground">{movie.year}</span>
+                          )}
+                        </p>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          onClick={() => setMovies(movies.filter((item) => item.id !== movie.id))}
+                          aria-label={`Remove ${movie.name}`}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </motion.div>
+                    )
+                  })}
+                </AnimatePresence>
+                {!visible.length && (
+                  <p className="py-4 text-muted-foreground">
+                    {movies.length
+                      ? "Nothing by that name."
+                      : "Empty so far. Add a couple of movies to get a wheel."}
+                  </p>
+                )}
+              </div>
+              {movies.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-4 self-start px-0 text-muted-foreground hover:bg-transparent hover:text-destructive hover:underline"
+                  onClick={() => {
+                    setMovies([])
+                    setWinner(null)
+                  }}
+                >
+                  Clear the list
+                </Button>
               )}
             </div>
-            {movies.length > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-4 text-muted-foreground hover:text-destructive"
-                onClick={() => {
-                  setMovies([])
-                  setWinner(null)
-                }}
-              >
-                <Trash2 className="mr-2 h-3.5 w-3.5" /> Clear watchlist
-              </Button>
-            )}
-          </CardContent>
-        </Card>
+          </section>
+          <FlickFeedAd />
+        </div>
       </div>
       <Dialog
         open={Boolean(winner)}
@@ -331,10 +342,9 @@ export function NextWatchMain() {
         }}
       >
         <DialogContent className="sm:max-w-md">
-          <DialogHeader className="items-center text-center">
-            <Check className="mb-2 h-8 w-8 text-primary" />
-            <DialogDescription>Your next watch</DialogDescription>
-            <DialogTitle className="pt-1 text-center text-3xl">{winner?.name}</DialogTitle>
+          <DialogHeader className="text-left sm:text-left">
+            <DialogDescription className="text-lg">Tonight you're watching</DialogDescription>
+            <DialogTitle className="text-4xl font-black">{winner?.name}</DialogTitle>
             {settings.showYear && winner?.year && <p className="text-muted-foreground">{winner.year}</p>}
           </DialogHeader>
           <div className="mt-4 grid gap-2">
@@ -357,6 +367,6 @@ export function NextWatchMain() {
           </div>
         </DialogContent>
       </Dialog>
-    </motion.div>
+    </div>
   )
 }

@@ -16,6 +16,12 @@ export function formatBuildDate(date: string) {
 
 export const buildLog: BuildLogEntry[] = [
   {
+    date: "2026-12-22",
+    title: "Cleaned house",
+    description:
+      "Took down the apps I wasn't happy with and kept three. Rebuilt the site around the logo while I was at it, and signing up now lets you claim a username nobody else can take.",
+  },
+  {
     date: "2026-01-15",
     title: "Let Me Google That",
     description:

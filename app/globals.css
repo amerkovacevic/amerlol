@@ -7,26 +7,38 @@
     --palette-hue: 175;
     --palette-saturation: 98%;
     --palette-primary-lightness: 20%;
-    --background: var(--palette-hue) 30% 98%;
-    --foreground: var(--palette-hue) 42% 9%;
-    --card: var(--palette-hue) 28% 100%;
-    --card-foreground: var(--palette-hue) 42% 9%;
-    --popover: var(--palette-hue) 28% 100%;
-    --popover-foreground: var(--palette-hue) 42% 9%;
+    /* Everything below follows the hue people pick. Surfaces are flat: no shadows, no blur. */
+    --background: var(--palette-hue) 24% 94%;
+    --foreground: var(--palette-hue) 45% 8%;
+    --card: var(--palette-hue) 30% 99%;
+    --card-foreground: var(--palette-hue) 45% 8%;
+    --popover: var(--palette-hue) 30% 99%;
+    --popover-foreground: var(--palette-hue) 45% 8%;
     --primary: var(--palette-hue) var(--palette-saturation) var(--palette-primary-lightness);
     --primary-foreground: 0 0% 100%;
-    --secondary: var(--palette-hue) 28% 93%;
-    --secondary-foreground: var(--palette-hue) 42% 12%;
-    --muted: var(--palette-hue) 22% 94%;
-    --muted-foreground: var(--palette-hue) 12% 40%;
-    --accent: var(--palette-hue) 32% 90%;
-    --accent-foreground: var(--palette-hue) 50% 16%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: var(--palette-hue) 22% 84%;
-    --input: var(--palette-hue) 22% 84%;
+    /* The accent as text; dark mode needs a lighter one than it uses for fills. */
+    --primary-ink: var(--primary);
+    /* The other two tile colors. */
+    --deep: var(--palette-hue) 55% 11%;
+    --deep-foreground: var(--palette-hue) 30% 95%;
+    --tint: var(--palette-hue) 48% 82%;
+    --tint-foreground: var(--palette-hue) 60% 11%;
+    /* Pale and mid tones for the drawings, which stay bright in dark mode. */
+    --art-pale: var(--palette-hue) 30% 99%;
+    --art-mid: var(--tint);
+    --secondary: var(--palette-hue) 26% 88%;
+    --secondary-foreground: var(--palette-hue) 45% 10%;
+    --muted: var(--palette-hue) 22% 91%;
+    --muted-foreground: var(--palette-hue) 14% 34%;
+    --accent: var(--palette-hue) 30% 87%;
+    --accent-foreground: var(--palette-hue) 50% 12%;
+    --destructive: 2 72% 44%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-ink: var(--destructive);
+    --border: var(--palette-hue) 18% 80%;
+    --input: var(--palette-hue) 14% 50%;
     --ring: var(--palette-hue) 72% 38%;
-    --radius: 0.5rem;
+    --radius: 0.75rem;
   }
 
   :root[data-accent="ocean"] {
@@ -52,30 +64,36 @@
 
   .dark {
     color-scheme: dark;
-    /* Deep surfaces inherit the selected hue while preserving dark-mode contrast. */
-    --background: var(--palette-hue) 59% 5%;
-    --foreground: var(--palette-hue) 18% 96%;
-    --card: var(--palette-hue) 48% 7%;
-    --card-foreground: var(--palette-hue) 18% 96%;
-    --popover: var(--palette-hue) 52% 6%;
-    --popover-foreground: var(--palette-hue) 18% 96%;
-    --primary: var(--palette-hue) var(--palette-saturation) var(--palette-primary-lightness);
-    --primary-foreground: 0 0% 100%;
-    --secondary: var(--palette-hue) 38% 13%;
-    --secondary-foreground: var(--palette-hue) 18% 96%;
-    --muted: var(--palette-hue) 32% 12%;
-    --muted-foreground: var(--palette-hue) 12% 68%;
-    --accent: var(--palette-hue) 42% 16%;
-    --accent-foreground: var(--palette-hue) 35% 94%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: var(--palette-hue) 28% 19%;
-    --input: var(--palette-hue) 32% 16%;
-    --ring: var(--palette-hue) 72% 43%;
+    --background: var(--palette-hue) 22% 7%;
+    --foreground: var(--palette-hue) 16% 94%;
+    --card: var(--palette-hue) 20% 12%;
+    --card-foreground: var(--palette-hue) 16% 94%;
+    --popover: var(--palette-hue) 20% 14%;
+    --popover-foreground: var(--palette-hue) 16% 94%;
+    --primary: var(--palette-hue) var(--palette-saturation) calc(var(--palette-primary-lightness) + 3%);
+    --primary-ink: var(--palette-hue) 62% 72%;
+    --deep: var(--palette-hue) 45% 16%;
+    --deep-foreground: var(--palette-hue) 30% 95%;
+    --tint: var(--palette-hue) 30% 27%;
+    --tint-foreground: var(--palette-hue) 30% 96%;
+    --art-pale: var(--palette-hue) 25% 93%;
+    --art-mid: var(--palette-hue) 34% 72%;
+    --secondary: var(--palette-hue) 18% 20%;
+    --secondary-foreground: var(--palette-hue) 16% 94%;
+    --muted: var(--palette-hue) 18% 16%;
+    --muted-foreground: var(--palette-hue) 12% 70%;
+    --accent: var(--palette-hue) 22% 22%;
+    --accent-foreground: var(--palette-hue) 30% 95%;
+    --destructive: 2 65% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-ink: 2 85% 74%;
+    --border: var(--palette-hue) 16% 22%;
+    --input: var(--palette-hue) 14% 47%;
+    --ring: var(--palette-hue) 60% 60%;
   }
 
-  .dark ::selection {
-    background: hsl(var(--primary) / 0.72);
+  ::selection {
+    background: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
   }
 }
@@ -86,7 +104,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: var(--font-inter), system-ui, sans-serif;
+    font-family: var(--font-body), system-ui, sans-serif;
   }
   h1,
   h2,
@@ -94,17 +112,27 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-space-grotesk), system-ui, sans-serif;
+    font-family: var(--font-display), system-ui, sans-serif;
+    /* Wide like the letters in the logo. */
+    font-stretch: 118%;
+    text-wrap: balance;
   }
 }
 
-@layer utilities {
-  .glass {
-    @apply backdrop-blur-md bg-background/80 border border-border/50;
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[1120px] px-4 sm:px-6;
   }
-
-  .glass-dark {
-    @apply dark:backdrop-blur-md dark:bg-card/50 dark:border-border/30;
+  .display {
+    font-family: var(--font-display), system-ui, sans-serif;
+    font-stretch: 118%;
+  }
+  /* The logo's shape: big outer corners, small inner ones, thin gaps. */
+  .tiles {
+    @apply grid gap-1.5 overflow-hidden rounded-[2rem] sm:rounded-[2.75rem];
+  }
+  .link {
+    @apply font-semibold underline decoration-2 underline-offset-4 hover:decoration-4;
   }
 }
 
@@ -181,19 +209,36 @@
   }
 }
 
-/* Entrance animation for page content. Pure CSS, so content is visible on first paint
-   instead of waiting for JavaScript to hydrate. Stagger with style={{ "--enter-delay": "100ms" }}. */
-@keyframes enter {
-  from {
+/* App drawings react when their tile is hovered or focused. */
+.art-wheel,
+.art-lid {
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-box: fill-box;
+}
+.art-wheel {
+  transform-origin: center;
+}
+.art-lid {
+  transform-origin: 0% 100%;
+}
+.art-caret {
+  animation: caret 1.1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
     opacity: 0;
-    transform: translateY(12px);
   }
 }
-.animate-enter {
-  animation: enter 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) var(--enter-delay, 0ms) both;
+@media (prefers-reduced-motion: no-preference) {
+  a:is(:hover, :focus-visible) .art-wheel {
+    transform: rotate(135deg);
+  }
+  a:is(:hover, :focus-visible) .art-lid {
+    transform: translateY(-10px) rotate(-9deg);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-enter {
+  .art-caret {
     animation: none;
   }
 }

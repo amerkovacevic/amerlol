@@ -101,7 +101,7 @@ async function openSettings() {
   await userEvent.click(screen.getByRole("tab", { name: "Settings" }))
 }
 async function overview() {
-  await userEvent.click(screen.getByRole("tab", { name: "Overview" }))
+  await userEvent.click(screen.getByRole("tab", { name: "App" }))
 }
 async function save() {
   await userEvent.click(screen.getByRole("button", { name: "Save settings" }))
@@ -139,9 +139,9 @@ it("embeds playback settings in generated search links and accepts literal perce
   await userEvent.click(screen.getByRole("checkbox", { name: "Show query during animation" }))
   await save()
   await overview()
-  const input = screen.getByLabelText("Search Query")
+  const input = screen.getByLabelText("What did they ask you?")
   fireEvent.change(input, { target: { value: "100% real" } })
-  await userEvent.click(screen.getByRole("button", { name: "Generate Shareable Link" }))
+  await userEvent.click(screen.getByRole("button", { name: "Make the link" }))
   const url = new URL(document.querySelector("code")!.textContent!)
   expect(url.searchParams.get("q")).toBe("100% real")
   expect(url.searchParams.get("speed")).toBe("2")
@@ -180,7 +180,7 @@ it("applies Secret Santa's budget only to a new exchange form", async () => {
   })
   await save()
   await overview()
-  await userEvent.click(screen.getByRole("button", { name: "Create Exchange" }))
+  await userEvent.click(screen.getByRole("button", { name: "Start an exchange" }))
   expect((screen.getByLabelText(/Budget/) as HTMLInputElement).value).toBe("$50")
   expect(mocks.writes).not.toHaveBeenCalled()
 })

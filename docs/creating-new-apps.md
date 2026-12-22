@@ -37,21 +37,18 @@ Then run `npm run generate:settings-rules`, which fills the block with validatio
 
 ## 2. Add the registry entry
 
-Add metadata to `APP_REGISTRY` in `lib/apps/registry.ts`. It drives the hub, search, featured apps and page
-metadata.
+Add metadata to `APP_REGISTRY` in `lib/apps/registry.ts`. It drives the home page and page metadata.
 
 ```ts
 {
   appId: "calculator",
   name: "Calculator",
-  description: "A calculator that remembers your history",
-  category: "Utilities", // "Utilities" | "Games" | "Experiments" | "Social" | "Visual"
-  tags: ["math", "calculator"],
-  status: "live", // "live" | "beta" | "comingSoon"
-  accent: "from-blue-500 to-cyan-500", // Tailwind gradient used on hover
-  featured: false,
+  description: "It remembers what you added up, because I never do.",
+  tile: "tint", // "primary" | "deep" | "tint": which shade of the site color fills its tile
 }
 ```
+
+Then draw something for its tile in `components/tiles/app-art.tsx`, using only the color tokens.
 
 Keep entries serialisable (strings, numbers, booleans): app pages are statically generated on the server.
 

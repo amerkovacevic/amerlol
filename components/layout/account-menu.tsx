@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-/** Desktop header account control: sign in, or the account's menu. */
+/** Header account control: sign in, or the account's menu. */
 export function AccountMenu() {
   const { account, loading, signOut } = useAuth()
   const { username } = useProfile()
@@ -42,7 +42,7 @@ export function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="max-w-[200px] gap-2">
+        <Button variant="outline" size="sm" className="max-w-[7.5rem] sm:max-w-[200px] gap-2">
           <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="truncate">{name}</span>
         </Button>

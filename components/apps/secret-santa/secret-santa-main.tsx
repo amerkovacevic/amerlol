@@ -1,28 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { motion } from "framer-motion"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
-import {
-  Plus,
-  Calendar,
-  DollarSign,
-  Users,
-  Gift,
-  X,
-  Trash2,
-  Search,
-  UserPlus,
-  UserMinus,
-  Shuffle,
-  Eye,
-  EyeOff,
-} from "lucide-react"
+import { Gift, Plus, Search, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { useAppSettings } from "@/components/apps/settings-provider"
 import { useAuth } from "@/components/auth/auth-provider"
@@ -503,14 +487,9 @@ export function SecretSantaMain() {
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="space-y-6"
-    >
+    <div className="space-y-8">
       {/* Actions Bar */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+      <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -530,24 +509,21 @@ export function SecretSantaMain() {
           }}
         >
           <DialogTrigger asChild>
-            <Button onClick={() => !account && setAuthDialogOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Create Exchange
-            </Button>
+            <Button onClick={() => !account && setAuthDialogOpen(true)}>Start an exchange</Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>Create New Exchange</DialogTitle>
-              <DialogDescription>Set up a new Secret Santa gift exchange</DialogDescription>
+              <DialogTitle>Start an exchange</DialogTitle>
+              <DialogDescription>You can draw names once everyone has joined.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreateExchange} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Exchange Name *</Label>
+                <Label htmlFor="name">Name *</Label>
                 <Input
                   id="name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g., Office Secret Santa 2025"
+                  placeholder="Friends Secret Santa"
                   required
                 />
               </div>
@@ -558,7 +534,7 @@ export function SecretSantaMain() {
                   id="description"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Add any additional details..."
+                  placeholder="Rules, theme, where you're meeting"
                   rows={3}
                 />
               </div>
@@ -570,11 +546,11 @@ export function SecretSantaMain() {
                     id="budget"
                     value={formData.budget}
                     onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                    placeholder="e.g., $25"
+                    placeholder="$25"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="exchangeDate">Exchange Date *</Label>
+                  <Label htmlFor="exchangeDate">Date *</Label>
                   <Input
                     id="exchangeDate"
                     type="date"
@@ -589,23 +565,23 @@ export function SecretSantaMain() {
               {/* Custom Fields Section */}
               <div className="space-y-3 pt-4 border-t">
                 <div className="flex items-center justify-between">
-                  <Label>Custom Fields (Optional)</Label>
+                  <Label>Questions for people joining</Label>
                   <Button type="button" variant="outline" size="sm" onClick={addCustomField}>
                     <Plus className="h-4 w-4 mr-1" />
-                    Add Field
+                    Add a question
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Add custom fields for participants to fill out when joining (e.g., Size for jersey swap)
+                  Handy for shirt sizes or wishlists. Whoever draws them sees the answers.
                 </p>
 
                 {formData.customFields.map((field, index) => (
-                  <Card key={field.id} className="p-3">
+                  <Card key={field.id} className="bg-muted p-4">
                     <div className="space-y-3">
                       <div className="flex items-start gap-2">
                         <div className="flex-1 space-y-2">
                           <Input
-                            placeholder="Field label (e.g., Jersey Size)"
+                            placeholder="What's your shirt size?"
                             value={field.label}
                             onChange={(e) => updateCustomField(field.id, { label: e.target.value })}
                           />
@@ -625,7 +601,7 @@ export function SecretSantaMain() {
                               <SelectContent>
                                 <SelectItem value="text">Text</SelectItem>
                                 <SelectItem value="number">Number</SelectItem>
-                                <SelectItem value="select">Select (Dropdown)</SelectItem>
+                                <SelectItem value="select">Pick from a list</SelectItem>
                               </SelectContent>
                             </Select>
                             <label className="flex items-center gap-2 text-sm">
@@ -640,7 +616,7 @@ export function SecretSantaMain() {
                           </div>
                           {field.type === "select" && (
                             <Input
-                              placeholder="Options (comma-separated, e.g., Small, Medium, Large)"
+                              placeholder="Small, Medium, Large"
                               value={field.options?.join(", ") || ""}
                               onChange={(e) => updateCustomFieldOptions(field.id, e.target.value)}
                             />
@@ -665,7 +641,7 @@ export function SecretSantaMain() {
                 <Button type="button" variant="outline" onClick={() => setCreateDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit">Create Exchange</Button>
+                <Button type="submit">Start it</Button>
               </div>
             </form>
           </DialogContent>
@@ -674,22 +650,25 @@ export function SecretSantaMain() {
 
       {/* Exchanges List */}
       {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <p className="text-muted-foreground">Loading exchanges...</p>
-        </div>
+        <p role="status" className="py-12 text-lg text-muted-foreground">
+          Loading exchanges…
+        </p>
       ) : filteredExchanges.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground mb-4">
-              {searchQuery
-                ? "No exchanges match your search"
-                : "No exchanges created yet. Create the first one!"}
-            </p>
-            {!account && <Button onClick={() => setAuthDialogOpen(true)}>Sign In to Create Exchange</Button>}
-          </CardContent>
-        </Card>
+        <div className="py-8">
+          <p className="display text-3xl font-extrabold">
+            {searchQuery ? "Nothing by that name." : "No exchanges yet."}
+          </p>
+          {!searchQuery && (
+            <p className="mt-2 text-lg text-muted-foreground">Start one and send your friends here.</p>
+          )}
+          {!account && (
+            <Button className="mt-5" onClick={() => setAuthDialogOpen(true)}>
+              Sign in to start one
+            </Button>
+          )}
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
           {filteredExchanges.map((exchange) => {
             const userAssignment = getUserAssignment(exchange)
             const isRevealed = revealedAssignments[exchange.id]
@@ -698,7 +677,7 @@ export function SecretSantaMain() {
               <Card key={exchange.id} className="relative">
                 <CardHeader>
                   <div className="flex items-start justify-between mb-2">
-                    <CardTitle className="text-lg flex-1">{exchange.name}</CardTitle>
+                    <CardTitle className="flex-1 text-2xl">{exchange.name}</CardTitle>
                     {canManageExchange(exchange) && (
                       <Button
                         variant="ghost"
@@ -711,132 +690,77 @@ export function SecretSantaMain() {
                     )}
                   </div>
                   {exchange.description && (
-                    <CardDescription className="line-clamp-2">{exchange.description}</CardDescription>
+                    <CardDescription className="whitespace-pre-line break-words text-base">
+                      {exchange.description}
+                    </CardDescription>
                   )}
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Calendar className="h-4 w-4" />
-                      <span>{formatDate(exchange.exchangeDate)}</span>
-                    </div>
-                    {exchange.budget && (
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <DollarSign className="h-4 w-4" />
-                        <span>{exchange.budget}</span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Users className="h-4 w-4" />
-                      <span>
-                        {exchange.participants.length} participant
-                        {exchange.participants.length !== 1 ? "s" : ""}
-                      </span>
-                    </div>
-                    {exchange.drawn && (
-                      <Badge variant="secondary" className="mt-2">
-                        Names Drawn
-                      </Badge>
-                    )}
-                    {exchange.createdBy && (
-                      <div className="text-xs text-muted-foreground">
-                        Organized by {participantNames[exchange.createdBy] || "Unknown"}
-                      </div>
-                    )}
-                    {exchange.customFields && exchange.customFields.length > 0 && (
-                      <Badge variant="outline" className="mt-1">
-                        {exchange.customFields.length} custom field
-                        {exchange.customFields.length !== 1 ? "s" : ""}
-                      </Badge>
-                    )}
+                  <div>
+                    <p className="text-lg font-bold">{formatDate(exchange.exchangeDate)}</p>
+                    <p>
+                      {exchange.budget && `Spend ${exchange.budget}. `}
+                      {exchange.participants.length}{" "}
+                      {exchange.participants.length === 1 ? "person" : "people"} in.
+                    </p>
+                    <p className="text-muted-foreground">
+                      {exchange.createdBy && `Run by ${participantNames[exchange.createdBy] || "someone"}. `}
+                      {exchange.drawn ? "Names are drawn." : "Still open to join."}
+                    </p>
                   </div>
-
-                  {/* Custom Fields Info */}
-                  {exchange.customFields && exchange.customFields.length > 0 && (
-                    <div className="pt-2 border-t">
-                      <p className="text-xs font-medium mb-2">Custom Fields:</p>
-                      <div className="space-y-1">
-                        {exchange.customFields.map((field) => (
-                          <div key={field.id} className="text-xs text-muted-foreground">
-                            • {field.label} ({field.type}){field.required && " *"}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
 
                   {/* Participants List */}
                   {Array.isArray(exchange.participants) && exchange.participants.length > 0 && (
-                    <div className="pt-2 border-t">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="text-xs font-medium">Participants:</p>
-                        {canManageExchange(exchange) &&
-                          exchange.participantResponses &&
-                          Object.keys(exchange.participantResponses).length > 0 && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 text-xs"
-                              onClick={() => setViewResponsesOpen(exchange.id)}
-                            >
-                              View Responses
-                            </Button>
-                          )}
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {exchange.participants.map((participantId) => (
-                          <Badge key={participantId} variant="outline" className="text-xs">
-                            {participantNames[participantId] || "Loading..."}
-                          </Badge>
-                        ))}
-                      </div>
+                    <div className="border-t pt-4">
+                      <h4 className="font-bold">Who&apos;s in</h4>
+                      <p className="mt-1">
+                        {exchange.participants.map((id) => participantNames[id] || "Loading…").join(", ")}
+                      </p>
+                      {canManageExchange(exchange) &&
+                        exchange.participantResponses &&
+                        Object.keys(exchange.participantResponses).length > 0 && (
+                          <Button
+                            variant="link"
+                            className="mt-2 h-auto p-0"
+                            onClick={() => setViewResponsesOpen(exchange.id)}
+                          >
+                            See everyone&apos;s answers
+                          </Button>
+                        )}
                     </div>
                   )}
 
                   {/* Assignment Display */}
                   {exchange.drawn && isUserInExchange(exchange) && userAssignment && (
-                    <div className="pt-2 border-t">
-                      <p className="mb-2 text-xs font-medium">Your Assignment:</p>
+                    <div>
+                      <h4 className="mb-2 font-bold">You&apos;re buying for</h4>
                       {isRevealed ? (
-                        <div
-                          className="rounded-lg border border-primary/30 bg-primary/5 p-4"
-                          aria-live="polite"
-                        >
+                        <div className="rounded-2xl bg-tint p-5 text-tint-foreground" aria-live="polite">
                           <div className="flex items-start justify-between gap-3">
-                            <div className="flex min-w-0 items-center gap-2 text-base font-semibold">
-                              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-                                <Gift className="h-4 w-4" aria-hidden="true" />
-                              </span>
-                              <span className="truncate">
-                                {participantNames[userAssignment] || "Loading..."}
-                              </span>
-                            </div>
+                            <p className="display min-w-0 break-words text-2xl font-extrabold">
+                              {participantNames[userAssignment] || "Loading…"}
+                            </p>
                             <Button
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="h-8 shrink-0 gap-1.5 px-2 text-xs text-muted-foreground"
+                              className="shrink-0"
                               onClick={() => toggleRevealAssignment(exchange.id)}
                               aria-label="Hide assignment"
                             >
-                              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
                               Hide
                             </Button>
                           </div>
 
                           {exchange.customFields && exchange.customFields.length > 0 && (
-                            <dl className="mt-4 space-y-3 border-t border-primary/15 pt-3">
+                            <dl className="mt-4 space-y-3">
                               {exchange.customFields.map((field) => {
                                 const answer =
                                   exchange.participantResponses?.[userAssignment]?.[field.id]?.trim()
                                 return (
                                   <div key={field.id}>
-                                    <dt className="text-xs font-medium text-muted-foreground">
-                                      {field.label}
-                                    </dt>
-                                    <dd className="mt-0.5 break-words text-sm font-medium">
-                                      {answer || "No answer provided"}
-                                    </dd>
+                                    <dt className="text-sm">{field.label}</dt>
+                                    <dd className="break-words font-bold">{answer || "Didn't say"}</dd>
                                   </div>
                                 )
                               })}
@@ -847,14 +771,11 @@ export function SecretSantaMain() {
                         <button
                           type="button"
                           onClick={() => toggleRevealAssignment(exchange.id)}
-                          className="flex min-h-12 w-full items-center justify-between rounded-lg border border-dashed border-primary/40 bg-primary/5 px-4 py-3 text-left text-sm font-medium text-primary transition-colors hover:border-primary/70 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                          className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-primary px-5 text-left text-lg font-bold text-primary-foreground hover:brightness-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
                           aria-label={`Reveal your assignment for ${exchange.name}`}
                         >
-                          <span className="flex items-center gap-2">
-                            <Gift className="h-4 w-4" aria-hidden="true" />
-                            Click to reveal
-                          </span>
-                          <Eye className="h-4 w-4" aria-hidden="true" />
+                          <Gift className="h-7 w-7 shrink-0" aria-hidden="true" />
+                          Unwrap it. Make sure nobody&apos;s looking.
                         </button>
                       )}
                     </div>
@@ -864,35 +785,28 @@ export function SecretSantaMain() {
                   <div className="flex gap-2 pt-2">
                     {canManageExchange(exchange) && !exchange.drawn && (
                       <Button
-                        size="sm"
-                        variant="outline"
                         className="flex-1"
                         onClick={() => handleDrawNames(exchange.id)}
                         disabled={exchange.participants.length < 2}
                       >
-                        <Shuffle className="h-4 w-4 mr-2" />
-                        Draw Names
+                        Draw names
                       </Button>
                     )}
                     {isUserInExchange(exchange) ? (
                       <Button
                         variant="outline"
-                        size="sm"
                         className="flex-1"
                         onClick={() => handleLeaveExchange(exchange.id)}
                         disabled={exchange.drawn}
                       >
-                        <UserMinus className="h-4 w-4 mr-2" />
                         Leave
                       </Button>
                     ) : (
                       <Button
-                        size="sm"
                         className="flex-1"
                         onClick={() => handleJoinExchange(exchange.id)}
                         disabled={exchange.drawn || !account}
                       >
-                        <UserPlus className="h-4 w-4 mr-2" />
                         {exchange.drawn ? "Closed" : "Join"}
                       </Button>
                     )}
@@ -917,8 +831,8 @@ export function SecretSantaMain() {
                   <DialogTitle>Join {exchange.name}</DialogTitle>
                   <DialogDescription>
                     {exchange.customFields && exchange.customFields.length > 0
-                      ? "Please fill out the following information:"
-                      : "Join this exchange"}
+                      ? "A few questions first."
+                      : "You can leave any time before names are drawn."}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
@@ -984,7 +898,7 @@ export function SecretSantaMain() {
                     >
                       Cancel
                     </Button>
-                    <Button onClick={() => performJoin(joinDialogOpen)}>Join Exchange</Button>
+                    <Button onClick={() => performJoin(joinDialogOpen)}>Join</Button>
                   </div>
                 </div>
               </DialogContent>
@@ -1002,14 +916,14 @@ export function SecretSantaMain() {
             <Dialog open={!!viewResponsesOpen} onOpenChange={(open) => !open && setViewResponsesOpen(null)}>
               <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Participant Responses</DialogTitle>
-                  <DialogDescription>View responses to custom fields from all participants</DialogDescription>
+                  <DialogTitle>Everyone's answers</DialogTitle>
+                  <DialogDescription>What people said when they joined.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
                   {exchange.participants.map((participantId) => {
                     const responses = exchange.participantResponses?.[participantId] || {}
                     return (
-                      <Card key={participantId} className="p-4">
+                      <Card key={participantId} className="bg-muted p-4">
                         <div className="font-medium mb-3">{participantNames[participantId] || "Unknown"}</div>
                         <div className="space-y-2">
                           {exchange.customFields!.map((field) => {
@@ -1037,6 +951,6 @@ export function SecretSantaMain() {
         })()}
 
       <AuthDialog open={authDialogOpen} onOpenChange={setAuthDialogOpen} />
-    </motion.div>
+    </div>
   )
 }

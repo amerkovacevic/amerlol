@@ -9,11 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
-import { Loader2, User as UserIcon, AtSign, Lock, Palette, Save } from "lucide-react"
-import { useAccentColor } from "@/components/accent-color-provider"
-import { THEME_COLORS, type ThemeColor } from "@/lib/theme-colors"
+import { Loader2 } from "lucide-react"
+import { ColorPicker } from "@/components/tiles/color-picker"
 import {
   getUsernameError,
   USERNAME_MAX_LENGTH,
@@ -50,7 +48,6 @@ function passwordErrorMessage(error: unknown): string {
 
 export function AccountSettings() {
   const { account: user, loading: authLoading } = useAuth()
-  const { color, saving: savingColor, setColor } = useAccentColor()
   const [saving, setSaving] = React.useState(false)
   const [changingPassword, setChangingPassword] = React.useState(false)
   const [passwordData, setPasswordData] = React.useState(EMPTY_PASSWORDS)
@@ -137,15 +134,6 @@ export function AccountSettings() {
     }
   }
 
-  const handleColorChange = async (next: ThemeColor) => {
-    try {
-      await setColor(next)
-      toast.success("Site color updated")
-    } catch {
-      toast.error("Could not save your site color")
-    }
-  }
-
   if (authLoading || loading) {
     return (
       <div role="status" className="flex items-center justify-center gap-3 py-12 text-muted-foreground">
@@ -180,51 +168,19 @@ export function AccountSettings() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Palette className="h-5 w-5" />
-            Appearance
-          </CardTitle>
-          <CardDescription>Choose the color used across both light and dark mode</CardDescription>
+          <CardTitle>Site color</CardTitle>
+          <CardDescription>It follows you to every device you sign in on.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="max-w-sm space-y-2">
-            <Label htmlFor="site-color">Site color</Label>
-            <Select
-              value={color}
-              onValueChange={(value) => void handleColorChange(value as ThemeColor)}
-              disabled={savingColor}
-            >
-              <SelectTrigger id="site-color" aria-label="Site color">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {THEME_COLORS.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="h-3.5 w-3.5 rounded-full border border-black/10 shadow-sm"
-                        style={{ backgroundColor: option.hex }}
-                        aria-hidden="true"
-                      />
-                      {option.label}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">Applied instantly and synced to your account.</p>
-          </div>
+          <ColorPicker className="max-w-lg" />
         </CardContent>
       </Card>
 
       {/* Profile Information */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UserIcon className="h-5 w-5" />
-            Profile Information
-          </CardTitle>
-          <CardDescription>Update your display name and username</CardDescription>
+          <CardTitle>Your profile</CardTitle>
+          <CardDescription>How you show up to other people here.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleProfileUpdate} className="space-y-4">
@@ -246,10 +202,7 @@ export function AccountSettings() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="username" className="flex items-center gap-2">
-                <AtSign className="h-4 w-4" />
-                Username
-              </Label>
+              <Label htmlFor="username">Username</Label>
               <Input
                 id="username"
                 type="text"
@@ -273,10 +226,7 @@ export function AccountSettings() {
                   Saving...
                 </>
               ) : (
-                <>
-                  <Save className="mr-2 h-4 w-4" />
-                  Save Changes
-                </>
+                "Save Changes"
               )}
             </Button>
           </form>
@@ -287,10 +237,7 @@ export function AccountSettings() {
       {!isGoogleUser && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Lock className="h-5 w-5" />
-              Change Password
-            </CardTitle>
+            <CardTitle>Change Password</CardTitle>
             <CardDescription>Update your password to keep your account secure</CardDescription>
           </CardHeader>
           <CardContent>
@@ -370,26 +317,13 @@ export function AccountSettings() {
       {isGoogleUser && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Lock className="h-5 w-5" />
-              Password
-            </CardTitle>
+            <CardTitle>Password</CardTitle>
             <CardDescription>
               You signed in with Google, so password changes are not available
             </CardDescription>
           </CardHeader>
         </Card>
       )}
-
-      {/* Future: Mini App Settings Section */}
-      <Card className="border-dashed">
-        <CardHeader>
-          <CardTitle>Mini App Settings</CardTitle>
-          <CardDescription>
-            Settings for individual mini-apps will appear here as they are added
-          </CardDescription>
-        </CardHeader>
-      </Card>
     </div>
   )
 }
