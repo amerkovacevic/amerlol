@@ -2,11 +2,10 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { attempt } from "@/components/apps/whos-in/shared"
 import { useAuth } from "@/components/auth/auth-provider"
 import { useProfile } from "@/components/auth/profile-provider"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -18,6 +17,7 @@ import {
   type Player,
   type splitRoster,
 } from "@/lib/apps/whos-in"
+import { attempt } from "@/lib/attempt"
 import { readStorage, writeStorage } from "@/lib/storage"
 import { answer } from "@/lib/whos-in/games"
 
@@ -46,14 +46,19 @@ export function AnswerPanel({ game, players, roster }: AnswerPanelProps) {
 
   const reply = async (going: boolean) => {
     const chosen = me?.name ?? cleanName(name)
-    if (!chosen) return toast.error("Put your name down first")
-    if (!me && nameTaken(chosen, players))
-      return toast.error(`There's already a ${chosen}. Add your last initial.`)
+    if (!chosen) {
+      toast.error("Put your name down first")
+      return false
+    }
+    if (!me && nameTaken(chosen, players)) {
+      toast.error(`There's already a ${chosen}. Add your last initial.`)
+      return false
+    }
     setSaving(true)
     const saved = await attempt("save your answer", () => answer(game.id, chosen, going))
     if (saved && !me) writeStorage(NAME_KEY, chosen)
     setSaving(false)
-    setConfirming(false)
+    return saved
   }
 
   if (!me) {
@@ -140,25 +145,17 @@ export function AnswerPanel({ game, players, roster }: AnswerPanelProps) {
           {full ? "Waitlist me" : "Fine, I'm in"}
         </Button>
       )}
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Bailing?</DialogTitle>
-            <DialogDescription className="text-base">
-              {roster.waiting.length > 0 && spot ? `Your spot goes to ${roster.waiting[0].name}. ` : ""}
-              If you change your mind, you go to the back of the line.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-wrap gap-3">
-            <Button disabled={saving} onClick={() => reply(false)}>
-              Yeah, I&apos;m out
-            </Button>
-            <Button variant="outline" onClick={() => setConfirming(false)}>
-              Never mind
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirming}
+        title="Bailing?"
+        confirmLabel="Yeah, I'm out"
+        cancelLabel="Never mind"
+        onClose={() => setConfirming(false)}
+        onConfirm={() => reply(false)}
+      >
+        {roster.waiting.length > 0 && spot ? `Your spot goes to ${roster.waiting[0].name}. ` : ""}
+        If you change your mind, you go to the back of the line.
+      </ConfirmDialog>
     </div>
   )
 }

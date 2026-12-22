@@ -5,7 +5,7 @@ import Link from "next/link"
 import { X } from "lucide-react"
 import { AnswerPanel } from "@/components/apps/whos-in/answer-panel"
 import { HostPanel } from "@/components/apps/whos-in/host-panel"
-import { attempt, ShareButtons } from "@/components/apps/whos-in/shared"
+import { ShareButtons } from "@/components/apps/whos-in/shared"
 import { useAuth } from "@/components/auth/auth-provider"
 import {
   formatStart,
@@ -16,6 +16,7 @@ import {
   type Game,
   type Player,
 } from "@/lib/apps/whos-in"
+import { attempt } from "@/lib/attempt"
 import { logUnexpectedError } from "@/lib/firebase/user-facing-errors"
 import { removePlayer, watchGame } from "@/lib/whos-in/games"
 

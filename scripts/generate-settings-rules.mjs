@@ -17,28 +17,6 @@ function condition(schema, path) {
   if (schema instanceof z.ZodEnum) return `${path} is string && ${path} in ${JSON.stringify(schema.options)}`
   if (schema instanceof z.ZodString)
     return `${path} is string${schema.maxLength !== null ? ` && ${path}.size() <= ${schema.maxLength}` : ""}`
-  if (schema instanceof z.ZodObject)
-    return (
-      `${path} is map && ` +
-      Object.entries(schema.shape)
-        .map(([key, value]) => `(${JSON.stringify(key)} in ${path} && ${condition(value, `${path}.${key}`)})`)
-        .join(" && ")
-    )
-  if (schema instanceof z.ZodTuple)
-    return (
-      `${path} is list && ${path}.size() == 2 && ` +
-      schema.def.items.map((item, index) => `(${condition(item, `${path}[${index}]`)})`).join(" && ") +
-      ` && ${path}[0] <= ${path}[1]`
-    )
-  if (schema instanceof z.ZodArray)
-    return (
-      `${path} is list && ${path}.size() >= 1 && ${path}.size() <= 12 && ` +
-      Array.from(
-        { length: 12 },
-        (_, index) =>
-          `(${path}.size() <= ${index} || (${path}[${index}] is string && ${path}[${index}].size() <= 100))`
-      ).join(" && ")
-    )
   throw new Error(`Unsupported settings validator: ${schema.constructor.name}`)
 }
 

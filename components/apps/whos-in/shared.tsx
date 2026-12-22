@@ -4,21 +4,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { formatStart, type Game } from "@/lib/apps/whos-in"
 import { copyText } from "@/lib/browser"
-import { getDataErrorMessage, logUnexpectedError } from "@/lib/firebase/user-facing-errors"
 
 export const gamePath = (gameId: string) => `/a/whos-in/?g=${encodeURIComponent(gameId)}`
-
-/** Runs a change and tells the person if it didn't work. Resolves to whether it did. */
-export async function attempt(action: string, change: () => Promise<unknown>) {
-  try {
-    await change()
-    return true
-  } catch (error) {
-    logUnexpectedError(`whos-in:${action}`, error)
-    toast.error(getDataErrorMessage(error, action))
-    return false
-  }
-}
 
 /** `quiet` keeps the buttons from competing with the answer buttons above them. */
 export function ShareButtons({ game, quiet = false }: { game: Game; quiet?: boolean }) {

@@ -4,7 +4,7 @@ import * as React from "react"
 import type { DocumentData } from "firebase/firestore"
 import { useAuth } from "@/components/auth/auth-provider"
 
-export interface Profile {
+interface Profile {
   /** "loading" until the first snapshot; "error" when the profile could not be read. */
   status: "signed-out" | "loading" | "ready" | "error"
   username: string | null

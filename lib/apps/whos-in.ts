@@ -1,4 +1,4 @@
-import { shuffle } from "../random.ts"
+import { shuffle } from "../random"
 
 export const LIMITS = { title: 60, place: 80, note: 300, name: 30, minSpots: 2, maxSpots: 60 } as const
 export const TEAM_NAMES = ["Lights", "Darks", "Colors", "Leftovers"] as const
@@ -90,10 +90,4 @@ export function formatStart(date: Date) {
   const day = date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
   const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
   return `${day} at ${time.replace(":00", "")}`
-}
-
-/** The value a datetime-local input expects, in the viewer's time zone. */
-export function toInputValue(date: Date) {
-  const pad = (value: number) => String(value).padStart(2, "0")
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }

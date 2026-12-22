@@ -9,7 +9,7 @@ import { AppSettingsPanel } from "@/components/apps/app-settings-panel"
 import { AppSettingsProvider } from "@/components/apps/settings-provider"
 import { getAppById, type AppId } from "./registry"
 
-export function AppLoading() {
+function AppLoading() {
   return (
     <p role="status" className="flex items-center justify-center gap-3 p-12 text-muted-foreground">
       <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />

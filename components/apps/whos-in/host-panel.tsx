@@ -4,8 +4,9 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { GameForm } from "@/components/apps/whos-in/game-form"
-import { attempt, ShareButtons } from "@/components/apps/whos-in/shared"
+import { ShareButtons } from "@/components/apps/whos-in/shared"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,6 +19,7 @@ import {
   type Game,
   type Player,
 } from "@/lib/apps/whos-in"
+import { attempt } from "@/lib/attempt"
 import { addPlayer, deleteGame, updateGame } from "@/lib/whos-in/games"
 
 interface HostPanelProps {
@@ -39,7 +41,6 @@ export function HostPanel({ game, players, playing, over }: HostPanelProps) {
     setBusy(true)
     const done = await attempt(action, change)
     setBusy(false)
-    if (done) setDialog(null)
     return done
   }
 
@@ -157,44 +158,31 @@ export function HostPanel({ game, players, playing, over }: HostPanelProps) {
           />
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={dialog === "cancel" || dialog === "delete"}
-        onOpenChange={(open) => !open && setDialog(null)}
+      <ConfirmDialog
+        open={dialog === "cancel"}
+        title="Call it off?"
+        confirmLabel="Call it off"
+        cancelLabel="Keep it"
+        onClose={() => setDialog(null)}
+        onConfirm={() => run("call it off", () => updateGame(game.id, { cancelled: true }))}
       >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{dialog === "delete" ? "Delete it for good?" : "Call it off?"}</DialogTitle>
-            <DialogDescription className="text-base">
-              {dialog === "delete"
-                ? "The game and everyone's answers are gone, and the link stops working."
-                : "The page will say it's off. You can bring it back, and the list stays as it is."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-wrap gap-3">
-            {dialog === "delete" ? (
-              <Button
-                variant="destructive"
-                disabled={busy}
-                onClick={async () => {
-                  if (await run("delete the game", () => deleteGame(game.id))) router.push("/a/whos-in/")
-                }}
-              >
-                Delete it
-              </Button>
-            ) : (
-              <Button
-                disabled={busy}
-                onClick={() => run("call it off", () => updateGame(game.id, { cancelled: true }))}
-              >
-                Call it off
-              </Button>
-            )}
-            <Button variant="outline" onClick={() => setDialog(null)}>
-              Keep it
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+        The page will say it&apos;s off. You can bring it back, and the list stays as it is.
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={dialog === "delete"}
+        title="Delete it for good?"
+        confirmLabel="Delete it"
+        cancelLabel="Keep it"
+        destructive
+        onClose={() => setDialog(null)}
+        onConfirm={async () => {
+          const deleted = await run("delete the game", () => deleteGame(game.id))
+          if (deleted) router.push("/a/whos-in/")
+          return deleted
+        }}
+      >
+        The game and everyone&apos;s answers are gone, and the link stops working.
+      </ConfirmDialog>
     </section>
   )
 }

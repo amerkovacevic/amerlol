@@ -179,15 +179,13 @@ it("does not overwrite a malformed watchlist on visit", async () => {
 })
 
 it("applies Secret Santa's budget only to a new exchange form", async () => {
+  mocks.user = { uid: "host" }
+  mocks.documents.set("users/host/secretSantaSettings/default", { defaultBudget: "$50" })
   await mount("secret-santa")
-  await openSettings()
-  fireEvent.change(screen.getByLabelText("Default gift budget"), {
-    target: { value: "$50" },
-  })
-  await save()
-  await overview()
   await userEvent.click(screen.getByRole("button", { name: "Start an exchange" }))
   expect((screen.getByLabelText(/Budget/) as HTMLInputElement).value).toBe("$50")
+  await userEvent.click(screen.getByRole("button", { name: "Add a question" }))
+  expect(screen.getByLabelText("Question 1")).toBeTruthy()
   expect(mocks.writes).not.toHaveBeenCalled()
 })
 

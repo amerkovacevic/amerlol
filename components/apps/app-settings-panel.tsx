@@ -183,30 +183,6 @@ function SettingField({
         />
       </div>
     )
-  if (field instanceof z.ZodObject)
-    return (
-      <fieldset className="space-y-3 rounded-xl border-2 p-4">
-        <legend>{label}</legend>
-        {Object.entries(value as SettingsValues).map(([key, enabled]) => (
-          <div key={key} className="flex justify-between">
-            <Label htmlFor={`${id}-${key}`} className="capitalize">
-              {key}
-            </Label>
-            <input
-              id={`${id}-${key}`}
-              type="checkbox"
-              checked={Boolean(enabled)}
-              onChange={(event) =>
-                onChange({
-                  ...(value as SettingsValues),
-                  [key]: event.target.checked,
-                })
-              }
-            />
-          </div>
-        ))}
-      </fieldset>
-    )
   if (field instanceof z.ZodEnum)
     return (
       <div className="space-y-2">
@@ -219,7 +195,7 @@ function SettingField({
         >
           {field.options.map(String).map((option) => (
             <option key={option} value={option}>
-              {option === "12" ? "12-hour (AM/PM)" : option === "24" ? "24-hour" : option}
+              {option}
             </option>
           ))}
         </select>
@@ -236,16 +212,10 @@ function SettingField({
         min={numberField?.minValue ?? undefined}
         max={numberField?.maxValue ?? undefined}
         step={numberField ? (numberField.isInt ? 1 : 0.1) : undefined}
-        value={Array.isArray(value) ? value.join(", ") : String(value ?? "")}
+        value={String(value ?? "")}
         onChange={(event) =>
           onChange(
-            numeric
-              ? event.target.value === ""
-                ? NaN
-                : Number(event.target.value)
-              : Array.isArray(value)
-                ? event.target.value.split(",").map((part) => part.trim())
-                : event.target.value
+            numeric ? (event.target.value === "" ? NaN : Number(event.target.value)) : event.target.value
           )
         }
       />

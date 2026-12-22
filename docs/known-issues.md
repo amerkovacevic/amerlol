@@ -5,12 +5,9 @@ Open problems that need product or architecture decisions. Remove an entry when 
 ## Security and data integrity
 
 - **Secret Santa responses are publicly readable.** Exchange documents in `secretSantaExchanges` are
-  readable by anyone and can contain participant responses, participant ids and legacy assignment maps.
+  readable by anyone and contain what people answered when they joined. Who drew whom is private.
   Firestore cannot hide individual fields, so fixing this means moving private data into a separate,
   owner-readable document. That needs a backed-up data migration and a matching client release.
-
-## Product
-
 
 ## Scale and operations
 

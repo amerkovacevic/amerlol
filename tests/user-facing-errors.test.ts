@@ -1,6 +1,6 @@
-import test from "node:test"
 import assert from "node:assert/strict"
-import { getAuthErrorMessage, getDataErrorMessage, getErrorCode } from "../lib/firebase/user-facing-errors.ts"
+import { test } from "vitest"
+import { getAuthErrorMessage, getDataErrorMessage, getErrorCode } from "../lib/firebase/user-facing-errors"
 
 test("extracts error codes without exposing raw errors", () => {
   assert.equal(getErrorCode({ code: "permission-denied" }), "permission-denied")

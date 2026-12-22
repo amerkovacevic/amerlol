@@ -3,6 +3,9 @@ type ErrorWithDetails = {
   message?: unknown
 }
 
+/** An error whose message is already written for the person reading it. */
+export class UserFacingError extends Error {}
+
 export function getErrorCode(error: unknown): string {
   if (!error || typeof error !== "object") return ""
   const code = (error as ErrorWithDetails).code
@@ -45,6 +48,7 @@ export function getAuthErrorMessage(error: unknown): string {
 }
 
 export function getDataErrorMessage(error: unknown, action: string): string {
+  if (error instanceof UserFacingError) return error.message
   switch (getErrorCode(error)) {
     case "permission-denied":
       return "Your session may have expired. Sign in again and retry."

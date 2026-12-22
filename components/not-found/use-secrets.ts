@@ -6,7 +6,7 @@ import { readStoredJson, writeStorage } from "@/lib/storage"
 export const SECRET_IDS = ["konami", "broken404", "terminal", "snake", "falseHope"] as const
 export type SecretId = (typeof SECRET_IDS)[number]
 
-export type SecretState = Record<SecretId, boolean> & { snakeHighScore: number; completed: boolean }
+type SecretState = Record<SecretId, boolean> & { snakeHighScore: number; completed: boolean }
 
 const STORAGE_KEY = "amer.lol:404-secrets"
 const EMPTY_STATE: SecretState = {

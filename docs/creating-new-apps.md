@@ -81,7 +81,7 @@ Each app is its own chunk, so large dependencies only load on that app's page.
 
 ## Conventions
 
-These keep apps consistent and avoid the bugs fixed in the October 2026 cleanup.
+These keep apps consistent and avoid bugs fixed before.
 
 **Accounts.** Use `account` from `useAuth()` for anything that requires being signed in. `user` can also be
 an anonymous guest identity (Who's In creates one when somebody answers without an account), which should be
@@ -98,15 +98,18 @@ time, `localStorage`, random ids) must not change the first render: use `useHydr
 **Writes that depend on current data** (joining, counters, stats, leaderboards) belong in a
 `runTransaction` that re-reads the documents. Firestore cannot store nested arrays.
 
-**Errors.** Catch `unknown`, not `any`. Show `getDataErrorMessage(error, "join the game")` or
+**Errors.** Catch `unknown`, not `any`. Wrap changes in `attempt("join the game", …)` from `lib/attempt`, which reports
+failures. Elsewhere, show `getDataErrorMessage(error, "join the game")` or
 `getAuthErrorMessage(error)` from `lib/firebase/user-facing-errors`, never `error.message` from Firebase, and
 log with `logUnexpectedError` (development only).
 
 **Browser APIs.** Use `copyText` from `lib/browser` and the helpers in
 `lib/storage`, which handle denied clipboard access and unavailable storage.
 
+**Confirming.** Use `ConfirmDialog` from `components/ui` for anything that can't be undone, never `confirm()`.
+
 **Pure logic.** Put rules, parsing and scoring in `lib/apps/<name>.ts` with a test in `tests/`. See
-`watchlist.ts`.
+`watchlist.ts` and `whos-in.ts`.
 
 **Honest data.** Anything generated or simulated must be labelled as such in the UI. Never present sample
 data as live or official.

@@ -1,4 +1,4 @@
-export interface BuildLogEntry {
+interface BuildLogEntry {
   date: string
   title: string
   description: string

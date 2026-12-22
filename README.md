@@ -33,9 +33,9 @@ lib/
   apps/                    Registry, settings schemas, lazy component map, pure app logic
   hooks/                   useAsync, useHydrated
   firebase/                config.ts (app + auth), db.ts (Firestore), user-facing errors
-  account/  secret-santa/
+  account/  secret-santa/  whos-in/     Data access for accounts and the shared apps
 scripts/                   Firestore rules generation
-tests/                     Vitest and node:test suites
+tests/                     Vitest suites
 docs/                      Guides and known issues
 ```
 
@@ -52,9 +52,10 @@ To add an app, follow [docs/creating-new-apps.md](docs/creating-new-apps.md). Op
 ## Data
 
 `firestore.rules` is the source of truth for the data model. Per-user data lives under `users/{uid}`
-(profile fields plus one settings subcollection per app); shared data lives in `secretSantaExchanges`.
-`usernames/{lowercase name}` reserves each @username for one account; `saveProfile` keeps it in step. Settings validators in the rules are
-generated from `lib/apps/settings.ts` with `npm run generate:settings-rules`.
+(profile fields plus one settings subcollection per app); shared data lives in `secretSantaExchanges` and
+`whosInGames`. `usernames/{lowercase name}` reserves each @username for one account; `saveProfile` keeps it in
+step. Who's In guests use Firebase anonymous sign-in, so that provider must stay enabled. Settings validators in
+the rules are generated from `lib/apps/settings.ts` with `npm run generate:settings-rules`.
 
 ## Checks
 

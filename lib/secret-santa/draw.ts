@@ -1,4 +1,4 @@
-import { shuffle } from "../random.ts"
+import { shuffle } from "../random"
 
 export function createSecretSantaAssignments(
   participants: readonly string[],

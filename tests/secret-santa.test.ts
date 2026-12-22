@@ -1,6 +1,6 @@
-import test from "node:test"
 import assert from "node:assert/strict"
-import { createSecretSantaAssignments } from "../lib/secret-santa/draw.ts"
+import { test } from "vitest"
+import { createSecretSantaAssignments } from "../lib/secret-santa/draw"
 
 test("draw creates a complete one-to-one assignment with no self matches", () => {
   for (let size = 2; size <= 100; size++) {

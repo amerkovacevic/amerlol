@@ -25,7 +25,7 @@ service cloud.firestore {
     }
     // Users can only read/write their own data
     // Document structure: /users/{userId}
-    // Fields: username, email, displayName, createdAt, updatedAt
+    // Fields: username, email, displayName, accentColor, createdAt, updatedAt
     // Security: Only the authenticated user whose UID matches the document ID can access
     match /users/{userId} {
       allow read, delete: if request.auth != null && request.auth.uid == userId;
@@ -142,8 +142,9 @@ service cloud.firestore {
 
     // Secret Santa Exchanges collection
     // Document structure: /secretSantaExchanges/{exchangeId}
-    // Fields: name, description, budget, exchangeDate, participants[], assignments{}, drawn, createdBy, createdByName, createdAt, updatedAt
-    // Security: Anyone can read, only authenticated users can create, only creator can update/delete
+    // Fields: name, description, budget, exchangeDate, customFields[], participants[], participantNames{},
+    //         participantResponses{}, drawn, createdBy, createdByName, createdAt, updatedAt
+    // Security: Anyone can read. Signed-in people create, join and leave; only the creator draws names or deletes.
     match /secretSantaExchanges/{exchangeId} {
       // Anyone can read exchanges (view available exchanges)
       allow read: if true;
@@ -166,16 +167,6 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['drawn', 'updatedAt']) &&
         resource.data.drawn == false &&
         request.resource.data.drawn == true;
-
-      // One-time migration from the legacy public assignment map.
-      allow update: if request.auth != null &&
-        request.auth.uid == resource.data.createdBy &&
-        resource.data.keys().hasAny(['assignments']) &&
-        resource.data.assignments is map &&
-        resource.data.assignments.size() > 0 &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['assignments', 'updatedAt']) &&
-        request.resource.data.assignments is map &&
-        request.resource.data.assignments.size() == 0;
 
       // A participant may atomically add or remove only themselves before the draw.
       allow update: if request.auth != null &&

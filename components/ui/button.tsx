@@ -13,7 +13,6 @@ const buttonVariants = cva(
           "bg-primary text-primary-foreground shadow-[inset_0_-3px_0_hsl(0_0%_0%/0.28)] hover:brightness-110 active:translate-y-px active:shadow-none",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline: "border-2 border-input bg-transparent hover:border-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-foreground underline decoration-2 underline-offset-4 hover:decoration-4",
       },
@@ -31,7 +30,7 @@ const buttonVariants = cva(
   }
 )
 
-export interface ButtonProps
+interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
@@ -45,4 +44,4 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 )
 Button.displayName = "Button"
 
-export { Button, buttonVariants }
+export { Button }

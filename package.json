@@ -5,15 +5,13 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
-    "start": "next start",
     "lint": "eslint .",
-    "test:secret-santa": "node --experimental-strip-types --test tests/secret-santa.test.mjs",
     "test:foundation": "vitest run",
     "test:rules": "firebase emulators:exec --only firestore --project demo-amerlol-audit --config firebase.test.json \"vitest run --config vitest.rules.config.mts\"",
     "generate:settings-rules": "node --experimental-strip-types scripts/generate-settings-rules.mjs",
     "check:settings-rules": "node --experimental-strip-types scripts/generate-settings-rules.mjs --check",
-    "check:foundation": "npm run check:settings-rules && npm run format:check && npm run lint && npm run typecheck && npm run test:foundation && npm run test:secret-santa && npm run build",
-    "typecheck": "tsc --noEmit",
+    "check:foundation": "npm run check:settings-rules && npm run format:check && npm run lint && npm run typecheck && npm run test:foundation && npm run build",
+    "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
