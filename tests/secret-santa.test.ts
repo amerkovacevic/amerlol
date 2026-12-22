@@ -5,15 +5,17 @@ import { createSecretSantaAssignments } from "../lib/secret-santa/draw"
 test("draw creates a complete one-to-one assignment with no self matches", () => {
   for (let size = 2; size <= 100; size++) {
     const participants = Array.from({ length: size }, (_, index) => `person-${index}`)
+    const known = new Set(participants)
 
     for (let attempt = 0; attempt < 100; attempt++) {
       const assignments = createSecretSantaAssignments(participants)
       assert.equal(Object.keys(assignments).length, size)
       assert.equal(new Set(Object.values(assignments)).size, size)
-      participants.forEach((participant) => {
-        assert.notEqual(assignments[participant], participant)
-        assert.ok(participants.includes(assignments[participant]))
-      })
+      // One assertion per draw: a million of them made this slow enough to time out.
+      const invalid = participants.filter(
+        (participant) => assignments[participant] === participant || !known.has(assignments[participant])
+      )
+      assert.deepEqual(invalid, [])
     }
   }
 })
