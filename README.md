@@ -61,7 +61,7 @@ the rules are generated from `lib/apps/settings.ts` with `npm run generate:setti
 
 ```bash
 npm run check:foundation  # settings rules, formatting, lint, types, tests, build
-npm run test:rules        # Firestore rules against the emulator (needs Java 21+)
+npm run test:rules        # Firestore rules against the emulator (needs Java 25+)
 npm run format            # apply Prettier
 ```
 

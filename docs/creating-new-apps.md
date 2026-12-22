@@ -118,7 +118,7 @@ data as live or official.
 
 ```bash
 npm run check:foundation   # rules sync, formatting, lint, types, unit tests, build
-npm run test:rules         # Firestore rules in the emulator (needs Java 21+)
+npm run test:rules         # Firestore rules in the emulator (needs Java 25+)
 ```
 
 `tests/hub-apps.test.tsx` renders every registered app automatically and fails if one writes data on load,
