@@ -9,10 +9,10 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <main id="main" className="wrap pb-16 pt-10 sm:pt-16">
-      <h1 className="max-w-[16ch] text-[2.6rem] font-black leading-[1.02] sm:text-6xl">
+      <h1 className="max-w-[16ch] text-[2.6rem] font-black leading-[1.02] sm:text-6xl sm:leading-none">
         Platform engineer by day, tinkerer after that.
       </h1>
-      <div className="mt-8 max-w-[38rem] space-y-4 text-xl leading-relaxed">
+      <div className="mt-8 max-w-152 space-y-4 text-xl leading-relaxed">
         <p>
           I&apos;m Amer. I&apos;m a big fan of the web, and I like building things that are useful, fun, or
           ideally both.
@@ -30,7 +30,7 @@ export default function AboutPage() {
             <time dateTime={entry.date} className="pt-0.5 text-muted-foreground">
               {formatBuildDate(entry.date)}
             </time>
-            <div className="max-w-[38rem]">
+            <div className="max-w-152">
               <h3 className="text-xl font-extrabold">{entry.title}</h3>
               <p className="mt-1.5 text-lg leading-relaxed">{entry.description}</p>
             </div>

@@ -22,7 +22,7 @@ export function AppShellLayout({ app, children, settingsContent }: AppShellLayou
     <main id="main" className="group/shell wrap pb-12 pt-2">
       <div
         className={cn(
-          "relative overflow-hidden rounded-[2rem] p-7 group-has-[[data-invite]]/shell:hidden sm:rounded-[2.75rem] sm:p-10 md:pr-[25rem]",
+          "relative overflow-hidden rounded-4xl p-7 group-has-data-invite/shell:hidden sm:rounded-[2.75rem] sm:p-10 md:pr-100",
           TILE_COLORS[app.tile]
         )}
       >
@@ -30,14 +30,14 @@ export function AppShellLayout({ app, children, settingsContent }: AppShellLayou
           All my stuff
         </Link>
         <h1 className="mt-6 text-4xl font-black leading-none sm:text-5xl">{app.name}</h1>
-        <p className="mt-3 max-w-[30rem] text-lg leading-snug">{app.description}</p>
+        <p className="mt-3 max-w-120 text-lg leading-snug">{app.description}</p>
         <div className="hidden md:block">
           <AppArt appId={app.appId} crop="masthead" />
         </div>
       </div>
 
-      <Tabs defaultValue="app" className="mt-8 group-has-[[data-invite]]/shell:mt-0">
-        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 group-has-[[data-invite]]/shell:hidden">
+      <Tabs defaultValue="app" className="mt-8 group-has-data-invite/shell:mt-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 group-has-data-invite/shell:hidden">
           <TabsList aria-label={`${app.name} sections`}>
             <TabsTrigger value="app">App</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>

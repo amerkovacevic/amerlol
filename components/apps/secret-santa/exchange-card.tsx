@@ -62,7 +62,7 @@ export function ExchangeCard({ exchange, uid, onChanged, onSignIn }: ExchangeCar
     <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
-          <CardTitle className="min-w-0 flex-1 break-words text-2xl">{exchange.name}</CardTitle>
+          <CardTitle className="min-w-0 flex-1 wrap-break-word text-2xl">{exchange.name}</CardTitle>
           {organizer && (
             <Button
               variant="ghost"
@@ -76,7 +76,7 @@ export function ExchangeCard({ exchange, uid, onChanged, onSignIn }: ExchangeCar
           )}
         </div>
         {exchange.description && (
-          <CardDescription className="whitespace-pre-line break-words text-base">
+          <CardDescription className="whitespace-pre-line wrap-break-word text-base">
             {exchange.description}
           </CardDescription>
         )}
@@ -97,7 +97,7 @@ export function ExchangeCard({ exchange, uid, onChanged, onSignIn }: ExchangeCar
         {count > 0 && (
           <div className="border-t pt-4">
             <h3 className="font-bold">Who&apos;s in</h3>
-            <p className="mt-1 break-words">
+            <p className="mt-1 wrap-break-word">
               {exchange.participants.map((id) => exchange.participantNames[id] || UNKNOWN_PERSON).join(", ")}
             </p>
             {organizer && exchange.customFields.length > 0 && (
@@ -185,7 +185,7 @@ function Assignment({
       {revealed ? (
         <div className="rounded-2xl bg-tint p-5 text-tint-foreground" aria-live="polite">
           <div className="flex items-start justify-between gap-3">
-            <p className="display min-w-0 break-words text-2xl font-extrabold">
+            <p className="display min-w-0 wrap-break-word text-2xl font-extrabold">
               {exchange.participantNames[receiver.id] || UNKNOWN_PERSON}
             </p>
             <Button
@@ -203,7 +203,7 @@ function Assignment({
               {exchange.customFields.map((question) => (
                 <div key={question.id}>
                   <dt className="text-sm">{question.label}</dt>
-                  <dd className="break-words font-bold">
+                  <dd className="wrap-break-word font-bold">
                     {receiver.answers[question.id]?.trim() || "Didn't say"}
                   </dd>
                 </div>
@@ -214,7 +214,7 @@ function Assignment({
       ) : (
         <button
           type="button"
-          className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-primary px-5 text-left text-lg font-bold text-primary-foreground hover:brightness-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
+          className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-primary px-5 text-left text-lg font-bold text-primary-foreground hover:brightness-110 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring"
           aria-label={`Reveal your assignment for ${exchange.name}`}
           onClick={() => setRevealed(true)}
         >

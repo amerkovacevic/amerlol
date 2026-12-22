@@ -30,11 +30,11 @@ export function UsernameOnboarding() {
     draft ?? ((!signUp?.savedFor && signUp?.username) || suggestUsername(user?.displayName, user?.email))
   const open = Boolean(
     user &&
-      !signUp?.saving &&
-      signUp?.savedFor !== user.uid &&
-      savedFor !== user.uid &&
-      (profile.status === "ready" || profile.status === "error") &&
-      !profile.username
+    !signUp?.saving &&
+    signUp?.savedFor !== user.uid &&
+    savedFor !== user.uid &&
+    (profile.status === "ready" || profile.status === "error") &&
+    !profile.username
   )
 
   const saveUsername = async (event: React.FormEvent) => {

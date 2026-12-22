@@ -60,12 +60,14 @@ export function GameView({ gameId }: { gameId: string }) {
 
   return (
     <div data-invite className="pt-4 sm:pt-8">
-      <h1 className="break-words text-[2.6rem] font-black leading-[1.02] sm:text-6xl">{game.title}</h1>
+      <h1 className="wrap-break-word text-[2.6rem] font-black leading-[1.02] sm:text-6xl sm:leading-none">
+        {game.title}
+      </h1>
       <p className="mt-4 text-xl font-bold">
         {formatStart(game.startsAt)}
-        {game.place && <span className="block break-words">{game.place}</span>}
+        {game.place && <span className="block wrap-break-word">{game.place}</span>}
       </p>
-      {game.note && <p className="mt-3 max-w-[38rem] whitespace-pre-line break-words text-lg">{game.note}</p>}
+      {game.note && <p className="mt-3 max-w-152 whitespace-pre-line wrap-break-word text-lg">{game.note}</p>}
       <p className="mt-3 text-muted-foreground">Set up by {game.hostName}</p>
 
       <div className="mt-8 grid items-start gap-x-14 gap-y-10 lg:grid-cols-[1.2fr_.8fr]">
@@ -186,7 +188,7 @@ function Spot({ player, game, me, isHost }: PeopleProps & { player: Player }) {
         mine ? "bg-primary text-primary-foreground" : "bg-tint text-tint-foreground"
       }`}
     >
-      <span className="min-w-0 break-words">
+      <span className="min-w-0 wrap-break-word">
         {player.name}
         {mine && <span className="font-normal"> (you)</span>}
       </span>
@@ -211,7 +213,7 @@ function NameList({
         {players.map((player, index) => (
           <li key={player.id} className="flex min-h-11 items-center gap-3 border-b text-lg last:border-b-0">
             {numbered && <span className="w-5 text-muted-foreground">{index + 1}</span>}
-            <span className="min-w-0 flex-1 break-words">
+            <span className="min-w-0 flex-1 wrap-break-word">
               {player.name}
               {player.id === me && " (you)"}
             </span>
@@ -228,7 +230,7 @@ function RemoveButton({ game, player }: { game: Game; player: Player }) {
     <button
       type="button"
       aria-label={`Remove ${player.name}`}
-      className="grid h-11 w-11 shrink-0 place-items-center rounded-lg hover:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10"
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-lg hover:bg-black/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/10"
       onClick={() => attempt(`remove ${player.name}`, () => removePlayer(game.id, player.id))}
     >
       <X className="h-4 w-4" aria-hidden="true" />

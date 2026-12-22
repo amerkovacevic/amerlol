@@ -48,14 +48,12 @@ export function ExchangeForm({ uid, defaultBudget, onCancel, onCreated }: Exchan
     if (questions.some((question) => question.type === "select" && splitChoices(question.choices).length < 2))
       return toast.error("Give people at least two choices, separated by commas")
 
-    const customFields = questions.map(
-      ({ choices, ...question }): Question => ({
-        ...question,
-        label: question.label.trim(),
-        // Firestore rejects undefined, so only questions with choices get the field at all.
-        ...(question.type === "select" ? { options: splitChoices(choices) } : {}),
-      })
-    )
+    const customFields = questions.map(({ choices, ...question }): Question => ({
+      ...question,
+      label: question.label.trim(),
+      // Firestore rejects undefined, so only questions with choices get the field at all.
+      ...(question.type === "select" ? { options: splitChoices(choices) } : {}),
+    }))
     setSaving(true)
     const created = await attempt("start the exchange", () =>
       createExchange(uid, { name, description, budget, exchangeDate, customFields })

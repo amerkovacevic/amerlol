@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Plus, Search, X } from "lucide-react"
 import { toast } from "sonner"
 import { FlickFeedAd } from "@/components/apps/next-watch/flickfeed-ad"
@@ -51,7 +51,7 @@ export function NextWatchMain() {
   // The server render has no storage, so show the saved list only after hydration.
   const movies = hydrated ? savedMovies : NO_MOVIES
   const fileInput = React.useRef<HTMLInputElement>(null)
-  const resultTimer = React.useRef<ReturnType<typeof setTimeout>>()
+  const resultTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [rotation, setRotation] = React.useState(0)
   const [spinning, setSpinning] = React.useState(false)
   const [winner, setWinner] = React.useState<Movie | null>(null)
@@ -140,9 +140,9 @@ export function NextWatchMain() {
             {movies.length ? (
               <>
                 <div className="relative mb-10 mt-6 grid place-items-center">
-                  <div className="absolute -top-4 z-20 h-0 w-0 border-x-[18px] border-t-[34px] border-x-transparent border-t-foreground" />
+                  <div className="absolute -top-4 z-20 h-0 w-0 border-x-18 border-t-34 border-x-transparent border-t-foreground" />
                   <div
-                    className="relative aspect-square w-[min(84vw,460px)] rounded-full border-[10px] border-foreground"
+                    className="relative aspect-square w-[min(84vw,460px)] rounded-full border-10 border-foreground"
                     style={{
                       background: `conic-gradient(${segments})`,
                       transform: `rotate(${rotation}deg)`,
@@ -157,7 +157,7 @@ export function NextWatchMain() {
                         return (
                           <span
                             key={movie.id}
-                            className="absolute left-1/2 top-1/2 flex h-12 w-[46%] origin-left items-center justify-end pl-14 pr-3 text-center text-xs font-bold leading-tight sm:text-sm"
+                            className="absolute left-1/2 top-1/2 flex h-12 w-[46%] origin-left items-center justify-end pl-14 pr-3 text-center text-xs font-bold leading-tight sm:text-sm sm:leading-5"
                             style={{
                               // Slices start at the top; text runs outward from the center.
                               transform: `translateY(-50%) rotate(${angle - 90}deg)`,
@@ -204,7 +204,7 @@ export function NextWatchMain() {
                   importFile(e.dataTransfer.files[0])
                 }}
               >
-                <span className="display block text-3xl font-extrabold leading-tight sm:text-4xl">
+                <span className="display block text-3xl font-extrabold leading-tight sm:text-4xl sm:leading-10">
                   Drop your watchlist.csv here
                 </span>
                 <span className="mt-3 block text-lg">
@@ -248,7 +248,7 @@ export function NextWatchMain() {
                 {movies.length} {movies.length === 1 ? "movie" : "movies"}
               </span>
             </div>
-            <div className="flex max-h-[34rem] flex-col">
+            <div className="flex max-h-136 flex-col">
               <div className="mb-4 flex gap-2">
                 <Input
                   value={newMovie}

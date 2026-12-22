@@ -3,7 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react"
 import { ArrowRight, Home, Search, Shuffle, Undo2 } from "lucide-react"
 import { SiteHeader } from "@/components/layout/site-header"
 import { Button } from "@/components/ui/button"
@@ -79,7 +79,7 @@ function LostAndFoundPage() {
   const [snakeBait, setSnakeBait] = React.useState(false)
   const [snakeOpen, setSnakeOpen] = React.useState(false)
   const [falseHope, setFalseHope] = React.useState<FalseHope>("idle")
-  const achievementTimer = React.useRef<ReturnType<typeof setTimeout>>()
+  const achievementTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const caseNumberTaps = React.useRef(0)
   const broken = touches >= TAPS_TO_BREAK
 
@@ -172,7 +172,7 @@ function LostAndFoundPage() {
         <button
           aria-label="Decorative 404"
           onClick={hit404}
-          className={`nf-backdrop absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none bg-transparent display text-[42vw] font-black leading-none tracking-[-.1em] text-foreground/[.035] outline-none transition-colors hover:text-primary/[.055] dark:text-white/[.035] ${broken ? "nf-fall" : ""}`}
+          className={`nf-backdrop absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none bg-transparent display text-[42vw] font-black leading-none -tracking-widest text-foreground/[.035] outline-hidden transition-colors hover:text-primary/5.5 dark:text-white/[.035] ${broken ? "nf-fall" : ""}`}
         >
           404
         </button>
@@ -194,7 +194,7 @@ function LostAndFoundPage() {
               </span>
             )}
           </div>
-          <div className="rounded-[2rem] bg-card p-6 sm:p-10">
+          <div className="rounded-4xl bg-card p-6 sm:p-10">
             <AnimatePresence mode="wait">
               <motion.div
                 key={pageFound ? "200" : broken ? "405" : "404"}
@@ -388,7 +388,7 @@ function Classified({ onExit }: { onExit: () => void }) {
 function Completion({ onClose }: { onClose: () => void }) {
   return (
     <motion.div
-      className="fixed inset-0 z-[90] grid place-items-center bg-background p-5 text-center"
+      className="fixed inset-0 z-90 grid place-items-center bg-background p-5 text-center"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >

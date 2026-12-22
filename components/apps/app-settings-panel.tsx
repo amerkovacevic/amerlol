@@ -173,7 +173,9 @@ function SettingField({
   if (typeof value === "boolean")
     return (
       <div className="flex items-center justify-between gap-4">
-        <Label htmlFor={id}>{label}</Label>
+        <Label htmlFor={id} className="leading-none">
+          {label}
+        </Label>
         <input
           id={id}
           type="checkbox"

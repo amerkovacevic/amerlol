@@ -37,7 +37,7 @@ export function AnswersDialog({ exchange, open, onClose }: AnswersDialogProps) {
                   {exchange.customFields.map((question) => (
                     <div key={question.id} className="flex flex-wrap gap-x-2">
                       <dt className="text-muted-foreground">{question.label}</dt>
-                      <dd className="break-words font-medium">
+                      <dd className="wrap-break-word font-medium">
                         {answers[id]?.[question.id]?.trim() || "Didn't say"}
                       </dd>
                     </div>

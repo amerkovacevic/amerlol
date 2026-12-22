@@ -15,12 +15,12 @@ export function AppTile({ app }: { app: AppEntry }) {
     <Link
       href={`/a/${app.appId}`}
       className={cn(
-        "relative block min-h-[23rem] overflow-hidden rounded-xl p-7 outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring sm:p-9",
+        "relative block min-h-92 overflow-hidden rounded-xl p-7 outline-hidden focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring sm:p-9",
         TILE_COLORS[app.tile]
       )}
     >
-      <h2 className="text-3xl font-extrabold leading-none sm:text-4xl">{app.name}</h2>
-      <p className="mt-3 max-w-[21rem] text-lg leading-snug">{app.description}</p>
+      <h2 className="text-3xl font-extrabold leading-none sm:text-4xl sm:leading-10">{app.name}</h2>
+      <p className="mt-3 max-w-84 text-lg leading-snug">{app.description}</p>
       <AppArt appId={app.appId} crop="tile" />
     </Link>
   )

@@ -115,13 +115,13 @@ const ART: Record<AppId, { Art: () => React.ReactNode; tile: string; masthead: s
   },
   "whos-in": {
     Art: Spots,
-    tile: "bottom-9 left-7 w-[17.5rem] sm:left-9 sm:w-[22rem]",
+    tile: "bottom-9 left-7 w-70 sm:left-9 sm:w-88",
     masthead: "bottom-10 right-10 w-72",
   },
   lmgtfy: {
     Art: SearchBox,
-    tile: "bottom-10 left-7 right-[-2rem] sm:left-9",
-    masthead: "bottom-10 right-[-1.5rem] w-80",
+    tile: "bottom-10 left-7 -right-8 sm:left-9",
+    masthead: "bottom-10 -right-6 w-80",
   },
 }
 

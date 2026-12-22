@@ -149,7 +149,7 @@ export function SearchTerminal({ onTerminalSecret }: { onTerminalSecret: () => v
             onChange={(event) => setInput(event.target.value)}
             autoComplete="off"
             spellCheck={false}
-            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-emerald-200 outline-none"
+            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-emerald-200 outline-hidden"
           />
           <span className="animate-pulse" aria-hidden>
             ▋

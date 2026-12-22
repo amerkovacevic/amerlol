@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import dynamic from "next/dynamic"
-import { MotionConfig } from "framer-motion"
+import { MotionConfig } from "motion/react"
 import { Loader2 } from "lucide-react"
 import { AppShellLayout } from "@/components/apps/app-shell-layout"
 import { AppSettingsPanel } from "@/components/apps/app-settings-panel"

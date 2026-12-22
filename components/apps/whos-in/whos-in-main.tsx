@@ -41,7 +41,7 @@ function Home() {
   if (!account) {
     return (
       <div className="max-w-2xl">
-        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl">
+        <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl sm:leading-10">
           You sign in. Everyone else just taps a link.
         </h2>
         <p className="mt-4 text-lg leading-relaxed">
@@ -123,7 +123,7 @@ function GameList({ games }: { games: Game[] }) {
     <ul className="mt-2">
       {games.map((game) => (
         <li key={game.id} className="border-b py-3 last:border-b-0">
-          <Link href={gamePath(game.id)} className="link break-words text-lg">
+          <Link href={gamePath(game.id)} className="link wrap-break-word text-lg">
             {game.title}
           </Link>
           <p className="text-muted-foreground">

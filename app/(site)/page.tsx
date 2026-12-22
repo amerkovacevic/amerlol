@@ -6,12 +6,12 @@ import { APP_REGISTRY } from "@/lib/apps/registry"
 export default function HomePage() {
   return (
     <main id="main" className="wrap pb-20 pt-10 sm:pt-16">
-      <h1 className="text-[2.6rem] font-black leading-[1.02] sm:text-6xl lg:text-7xl">
+      <h1 className="text-[2.6rem] font-black leading-[1.02] sm:text-6xl sm:leading-none lg:text-7xl">
         Hi, I&apos;m Amer.
         <br />I make things and <br className="hidden sm:block" />
         put them here.
       </h1>
-      <p className="mt-6 max-w-[38rem] text-xl leading-relaxed text-muted-foreground">
+      <p className="mt-6 max-w-152 text-xl leading-relaxed text-muted-foreground">
         Mostly small stuff I wanted for myself or my friends. It&apos;s all free, so help yourself.{" "}
         <Link href="/about" className="link text-foreground">
           More about me

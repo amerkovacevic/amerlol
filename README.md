@@ -47,7 +47,7 @@ To add an app, follow [docs/creating-new-apps.md](docs/creating-new-apps.md). Op
 - Each app page downloads only its own app.
 - The Firestore SDK is not part of the shared bundle. Site-wide code loads it on demand once someone signs
   in, and app chunks import it from `lib/firebase/db`.
-- Pages have no entrance animations. Framer Motion is only used by Next Watch's list and the 404 page.
+- Pages have no entrance animations. Motion is only used by Next Watch's list and the 404 page.
 
 ## Data
 

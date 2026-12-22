@@ -142,7 +142,7 @@ export function SnakeGame({
   }
 
   return (
-    <div className="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-background p-4">
+    <div className="fixed inset-0 z-70 grid place-items-center overflow-y-auto bg-background p-4">
       <div className="w-full max-w-lg">
         <div className="mb-3 flex items-center justify-between">
           <div className="font-mono text-sm">

@@ -70,7 +70,7 @@ export function LMGTFYMain() {
   const [currentStep, setCurrentStep] = React.useState(0)
   const [typed, setTyped] = React.useState(0)
   const [showRedirect, setShowRedirect] = React.useState(false)
-  const copiedTimer = React.useRef<ReturnType<typeof setTimeout>>()
+  const copiedTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const canShare = hydrated && typeof navigator.share === "function"
   const speed = sharedLink?.speed ?? settings.defaultAnimationSpeed
   const redirectDelay = sharedLink?.delay ?? settings.redirectDelay
@@ -138,12 +138,15 @@ export function LMGTFYMain() {
     return (
       <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-primary p-5 text-primary-foreground">
         <div className="w-full max-w-3xl">
-          <p role="status" className="display min-h-[2.2em] text-5xl font-black leading-[1.05] sm:text-7xl">
+          <p
+            role="status"
+            className="display min-h-[2.2em] text-5xl font-black leading-[1.05] sm:text-7xl sm:leading-none"
+          >
             {showRedirect ? "There you go." : ANIMATION_STEPS[currentStep].text}
           </p>
           <div className="mt-10 flex min-h-16 items-center gap-4 rounded-2xl bg-card px-5 py-4 text-xl text-card-foreground sm:text-2xl">
             <Search className="h-6 w-6 shrink-0" strokeWidth={3} aria-hidden="true" />
-            <p className="min-w-0 break-words">
+            <p className="min-w-0 wrap-break-word">
               {showQuery && (
                 <>
                   <span className="sr-only">{playing.query}</span>
