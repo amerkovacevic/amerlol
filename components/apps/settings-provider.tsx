@@ -27,11 +27,8 @@ interface SettingsContextValue {
 }
 const SettingsContext = React.createContext<SettingsContextValue | null>(null)
 
-function localSettings(appId: SettingsAppId, key: string, legacy: boolean) {
-  const definition = settingsDefinition(appId)
-  const raw =
-    localStorage.getItem(key) ??
-    (legacy && definition.legacyKey ? localStorage.getItem(definition.legacyKey) : null)
+function localSettings(appId: SettingsAppId, key: string) {
+  const raw = localStorage.getItem(key)
   return readSettings(appId, raw ? JSON.parse(raw) : null)
 }
 
@@ -45,7 +42,6 @@ export function AppSettingsProvider({
   const { account, loading: authLoading } = useAuth()
   const definition = settingsDefinition(appId)
   // A keyed session prevents a late response or draft from crossing account boundaries.
-  // Anonymous game guests keep device settings, like any other guest.
   const uid = definition.collection ? account?.uid : undefined
   return (
     <SettingsSession
@@ -103,7 +99,7 @@ function SettingsSession({
     }
     const load = () => {
       try {
-        setValues(localSettings(appId, key, true))
+        setValues(localSettings(appId, key))
         setError("")
       } catch {
         setError("Stored settings could not be read. Your existing data has been left untouched.")
@@ -112,11 +108,11 @@ function SettingsSession({
     }
     load()
     const changed = (event: StorageEvent) => {
-      if (event.key === key || event.key === definition.legacyKey || event.key === null) load()
+      if (event.key === key || event.key === null) load()
     }
     window.addEventListener("storage", changed)
     return () => window.removeEventListener("storage", changed)
-  }, [appId, attempt, cloud, definition.collection, definition.legacyKey, key, uid, waiting])
+  }, [appId, attempt, cloud, definition.collection, key, uid, waiting])
 
   const save = async (draft: SettingsValues, baseline: SettingsValues) => {
     if (waiting || loading || error || saving)
@@ -153,13 +149,10 @@ function SettingsSession({
         })
       } else {
         // Preserve unknown fields in existing local documents, just as merge writes do remotely.
-        const saved =
-          localStorage.getItem(key) ??
-          (definition.legacyKey ? localStorage.getItem(definition.legacyKey) : null)
+        const saved = localStorage.getItem(key)
         const raw: unknown = saved ? JSON.parse(saved) : {}
         const current = readSettings(appId, raw)
         for (const field of Object.keys(changes)) {
-          // Legacy keys are read-only fallbacks until the first explicit save.
           if (saved && JSON.stringify(current[field]) !== JSON.stringify(baseline[field]))
             throw new Error("Settings changed in another tab. Cancel your draft and try again.")
         }

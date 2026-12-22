@@ -1,18 +1,16 @@
 "use client"
 
 import * as React from "react"
-import { onAuthStateChanged, signInAnonymously, signOut as firebaseSignOut, type User } from "firebase/auth"
+import { onAuthStateChanged, signOut as firebaseSignOut, type User } from "firebase/auth"
 import { auth } from "@/lib/firebase/config"
 
 interface AuthContextType {
-  /** Any Firebase identity, including the anonymous one created for game guests. */
+  /** Any Firebase identity, including anonymous ones left over from retired guest play. */
   user: User | null
   /** The registered account. Anonymous guests count as signed out everywhere in the UI. */
   account: User | null
   loading: boolean
   signOut: () => Promise<void>
-  /** Returns the current identity, signing in anonymously when there is none. */
-  ensurePlayerIdentity: () => Promise<User>
 }
 
 const AuthContext = React.createContext<AuthContextType | undefined>(undefined)
@@ -20,7 +18,6 @@ const AuthContext = React.createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<User | null>(null)
   const [loading, setLoading] = React.useState(true)
-  const identityRequest = React.useRef<Promise<User> | null>(null)
 
   React.useEffect(
     () =>
@@ -40,26 +37,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = React.useCallback(() => firebaseSignOut(auth), [])
 
-  const ensurePlayerIdentity = React.useCallback(async () => {
-    if (auth.currentUser) return auth.currentUser
-    // Concurrent callers share one anonymous sign-in.
-    identityRequest.current ??= signInAnonymously(auth)
-      .then((credential) => credential.user)
-      .finally(() => {
-        identityRequest.current = null
-      })
-    return identityRequest.current
-  }, [])
-
   const value = React.useMemo(
     () => ({
       user,
       account: user && !user.isAnonymous ? user : null,
       loading,
       signOut,
-      ensurePlayerIdentity,
     }),
-    [user, loading, signOut, ensurePlayerIdentity]
+    [user, loading, signOut]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

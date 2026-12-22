@@ -8,9 +8,6 @@ Open problems that need product or architecture decisions. Remove an entry when 
   readable by anyone and can contain participant responses, participant ids and legacy assignment maps.
   Firestore cannot hide individual fields, so fixing this means moving private data into a separate,
   owner-readable document. That needs a backed-up data migration and a matching client release.
-- **Game results are written by the browser.** Deepcuts and Amer Gauntlet rules check the shape and ownership
-  of a result, not whether it was really earned, so leaderboards can be forged. Trustworthy leaderboards need
-  scoring on a server.
 - **Usernames are not unique.** Two accounts can choose the same @username. Enforcing uniqueness needs a
   `usernames/{name}` index written in the same transaction as the profile.
 
@@ -19,6 +16,6 @@ Open problems that need product or architecture decisions. Remove an entry when 
 
 ## Scale and operations
 
-- Social collections (`games`, `colorPalettes`, `secretSantaExchanges`) are read without pagination.
+- `secretSantaExchanges` is read without pagination.
 - Production indexes, Auth provider settings, App Check, backups and alerting have not been reviewed.
 - The site runs React 18, which Next.js 16 has deprecated. Upgrading to React 19 is a separate change.

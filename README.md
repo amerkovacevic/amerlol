@@ -31,23 +31,20 @@ components/
   ui/                      shadcn/ui primitives
 lib/
   apps/                    Registry, settings schemas, lazy component map, pure app logic
-  hooks/                   useAsync, useNow, useHydrated, useResettableState
+  hooks/                   useAsync, useHydrated
   firebase/                config.ts (app + auth), db.ts (Firestore), user-facing errors
-  account/  football-deepcuts/  secret-santa/  stickr/
-scripts/                   Data generation and Firestore rules generation
+  account/  secret-santa/
+scripts/                   Firestore rules generation
 tests/                     Vitest and node:test suites
-public/data/               Static datasets (Deepcuts, countries, teams)
 docs/                      Guides and known issues
 ```
 
 To add an app, follow [docs/creating-new-apps.md](docs/creating-new-apps.md). Open problems are tracked in
-[docs/known-issues.md](docs/known-issues.md), and Deepcuts' data pipeline is described in
-[docs/football-deepcuts.md](docs/football-deepcuts.md).
+[docs/known-issues.md](docs/known-issues.md).
 
 ## Performance notes
 
-- Each app page downloads only its own app. Large libraries (MapLibre, html2canvas, crypto-js) stay in
-  that app's chunk.
+- Each app page downloads only its own app.
 - The Firestore SDK is not part of the shared bundle. Site-wide code loads it on demand once someone signs
   in, and app chunks import it from `lib/firebase/db`.
 - Page entrance animations are CSS (`.animate-enter` in `app/globals.css`), so content is visible before
@@ -56,14 +53,13 @@ To add an app, follow [docs/creating-new-apps.md](docs/creating-new-apps.md). Op
 ## Data
 
 `firestore.rules` is the source of truth for the data model. Per-user data lives under `users/{uid}`
-(profile fields plus one subcollection per app); shared data lives in top-level collections such as
-`games`, `colorPalettes`, `secretSantaExchanges` and the leaderboards. Settings validators in the rules are
+(profile fields plus one settings subcollection per app); shared data lives in `secretSantaExchanges`. Settings validators in the rules are
 generated from `lib/apps/settings.ts` with `npm run generate:settings-rules`.
 
 ## Checks
 
 ```bash
-npm run check:foundation  # settings rules, formatting, lint, types, tests, dataset validation, build
+npm run check:foundation  # settings rules, formatting, lint, types, tests, build
 npm run test:rules        # Firestore rules against the emulator (needs Java 21+)
 npm run format            # apply Prettier
 ```

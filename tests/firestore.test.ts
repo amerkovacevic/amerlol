@@ -7,17 +7,8 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing"
-import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp,
-  runTransaction,
-} from "firebase/firestore"
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from "firebase/firestore"
 import { SETTINGS, defaultSettings } from "../lib/apps/settings"
-import { changeGameMembership } from "../lib/apps/game-membership"
 
 let environment: RulesTestEnvironment
 beforeAll(async () => {
@@ -106,79 +97,17 @@ describe("account preference access and validation", () => {
   }
   it("rejects invalid ranges and lengths", async () => {
     await assertFails(
-      setDoc(doc(database("alice"), "users/alice/encryptionSettings/default"), {
-        fontSize: 99999,
+      setDoc(doc(database("alice"), "users/alice/lmgtfySettings/default"), {
+        redirectDelay: 99999,
         updatedAt: serverTimestamp(),
       })
     )
     await assertFails(
-      setDoc(doc(database("alice"), "users/alice/timezoneSettings/default"), {
-        defaultTimeZones: [],
+      setDoc(doc(database("alice"), "users/alice/secretSantaSettings/default"), {
+        defaultBudget: "x".repeat(51),
         updatedAt: serverTimestamp(),
       })
     )
-  })
-})
-
-describe("game membership", () => {
-  const gamePath = "games/game"
-  beforeEach(async () => {
-    await seed(gamePath, {
-      createdBy: "owner",
-      maxPlayers: 2,
-      players: ["alice"],
-    })
-  })
-  it("allows joining and leaving only yourself", async () => {
-    await assertSucceeds(
-      updateDoc(doc(database("bob"), gamePath), {
-        players: ["alice", "bob"],
-        updatedAt: serverTimestamp(),
-      })
-    )
-    await assertFails(
-      updateDoc(doc(database("eve"), gamePath), {
-        players: ["eve", "bob"],
-        updatedAt: serverTimestamp(),
-      })
-    )
-    await assertFails(
-      updateDoc(doc(database("eve"), gamePath), {
-        players: ["alice", "bob", "eve"],
-        updatedAt: serverTimestamp(),
-      })
-    )
-    await assertFails(
-      updateDoc(doc(database("owner"), gamePath), {
-        players: [],
-        updatedAt: serverTimestamp(),
-      })
-    )
-    await assertSucceeds(
-      updateDoc(doc(database("bob"), gamePath), {
-        players: ["alice"],
-        updatedAt: serverTimestamp(),
-      })
-    )
-  })
-  it("serializes competing joins without dropping players or exceeding capacity", async () => {
-    const join = (uid: string) => {
-      const db = database(uid)
-      return runTransaction(db, async (transaction) => {
-        const ref = doc(db, gamePath),
-          snapshot = await transaction.get(ref),
-          game = snapshot.data()!
-        transaction.update(ref, {
-          players: changeGameMembership(game.players, uid, game.maxPlayers, true),
-          updatedAt: serverTimestamp(),
-        })
-      })
-    }
-    const result = await Promise.allSettled([join("bob"), join("carol")])
-    expect(result.filter((item) => item.status === "fulfilled")).toHaveLength(1)
-    const players = (await getDoc(doc(database(), gamePath))).data()!.players
-    expect(players).toHaveLength(2)
-    expect(players).toContain("alice")
   })
 })
 
@@ -216,20 +145,17 @@ describe("private data and unknown collections", () => {
       })
     )
   })
-  it("denies access to another user's profile, sticker lists and private Santa assignment", async () => {
+  it("denies access to another user's profile and private Santa assignment", async () => {
     await seed("users/alice", { email: "private@example.test" })
-    await seed("users/alice/stickrSettings/default", { duplicates: ["FWC-1"] })
     await seed("secretSantaExchanges/exchange/assignments/alice", {
       receiverId: "bob",
     })
-    for (const path of [
-      "users/alice",
-      "users/alice/stickrSettings/default",
-      "secretSantaExchanges/exchange/assignments/alice",
-    ]) {
+    for (const path of ["users/alice", "secretSantaExchanges/exchange/assignments/alice"]) {
       await assertFails(getDoc(doc(database("eve"), path)))
       await assertSucceeds(getDoc(doc(database("alice"), path)))
     }
-    await assertFails(setDoc(doc(database("alice"), "unknown/item"), { value: "no" }))
+    // Collections of retired apps have no rules, so they are closed like any unknown path.
+    for (const path of ["unknown/item", "games/game", "users/alice/stickrSettings/default"])
+      await assertFails(setDoc(doc(database("alice"), path), { value: "no" }))
   })
 })

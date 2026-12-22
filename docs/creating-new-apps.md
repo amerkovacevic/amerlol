@@ -24,7 +24,6 @@ calculator: {
 - Every field needs a `.default()`; `defaultSettings()` and the Reset button use them.
 - Add a human label for each field to `SETTING_LABELS` in the same file. The Settings tab is generated from the
   schema: booleans become checkboxes, enums become selects, numbers and strings become inputs.
-- `legacyKey` is only for apps that already stored settings in localStorage under an older key.
 
 If the app has a `collection`, add an empty block for it inside `match /users/{userId}` in `firestore.rules`:
 
@@ -76,33 +75,27 @@ The shell renders the app name as the page's only `h1`, so headings inside the a
 Register it in `lib/apps/components.tsx`:
 
 ```ts
-calculator: {
-  Main: lazy(() => import("@/components/apps/calculator/calculator-main").then((m) => m.CalculatorMain)),
-},
+calculator: lazy(() =>
+  import("@/components/apps/calculator/calculator-main").then((m) => m.CalculatorMain)
+),
 ```
 
-Each app is its own chunk, so large dependencies only load on that app's page. Optional fields:
-
-- `Settings`: a custom settings component, only when the generated panel cannot express the settings (Stickr
-  stores preferences inside its collection document).
-- `additionalTabs`: extra tabs beside Overview and Settings (Deepcuts adds a leaderboard).
+Each app is its own chunk, so large dependencies only load on that app's page.
 
 ## Conventions
 
 These keep apps consistent and avoid the bugs fixed in the October 2026 cleanup.
 
-**Accounts.** Use `account` from `useAuth()` for anything that requires being signed in. `user` also includes
-the anonymous identity created for Deepcuts guests, who should be treated as signed out.
+**Accounts.** Use `account` from `useAuth()` for anything that requires being signed in. `user` can also be
+an anonymous identity left over from retired guest play, which should be treated as signed out.
 
 **Loading data.** Load Firestore data with `useAsync(key, loader)` from `lib/hooks/use-async`. Put the loader at
 module level and include the user id in the key, so a slow response for a previous account is never shown.
 Call `reload()` after a write. Don't call `setState` synchronously inside an effect, and don't call functions
 that are declared later in the component from an effect; `npm run lint` rejects both.
 
-**Derived state.** If state should follow a saved setting until the user changes it, use
-`useResettableState(initial, resetKey)` instead of an effect that copies props into state. Values the server
-cannot know (the current time, `localStorage`, random ids) must not change the first render: use `useNow`,
-`useHydrated` or read them in a state initialiser for content that only appears after loading.
+**Derived state.** Don't copy props into state from an effect. Values the server cannot know (the current
+time, `localStorage`, random ids) must not change the first render: use `useHydrated` or read them in a state initialiser for content that only appears after loading.
 
 **Writes that depend on current data** (joining, counters, stats, leaderboards) belong in a
 `runTransaction` that re-reads the documents. Firestore cannot store nested arrays.
@@ -111,11 +104,11 @@ cannot know (the current time, `localStorage`, random ids) must not change the f
 `getAuthErrorMessage(error)` from `lib/firebase/user-facing-errors`, never `error.message` from Firebase, and
 log with `logUnexpectedError` (development only).
 
-**Browser APIs.** Use `copyText` and `downloadText`/`downloadBlob` from `lib/browser` and the helpers in
+**Browser APIs.** Use `copyText` from `lib/browser` and the helpers in
 `lib/storage`, which handle denied clipboard access and unavailable storage.
 
 **Pure logic.** Put rules, parsing and scoring in `lib/apps/<name>.ts` with a test in `tests/`. See
-`codecs.ts`, `gauntlet.ts` and `team-picker.ts`.
+`watchlist.ts`.
 
 **Honest data.** Anything generated or simulated must be labelled as such in the UI. Never present sample
 data as live or official.
@@ -123,7 +116,7 @@ data as live or official.
 ## Checks
 
 ```bash
-npm run check:foundation   # rules sync, formatting, lint, types, unit tests, dataset validation, build
+npm run check:foundation   # rules sync, formatting, lint, types, unit tests, build
 npm run test:rules         # Firestore rules in the emulator (needs Java 21+)
 ```
 

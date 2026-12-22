@@ -3,7 +3,6 @@ import { Inter, Space_Grotesk } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/components/auth/auth-provider"
-import { IOSAppPromotion } from "@/components/layout/ios-app-banner"
 import { AccentColorProvider } from "@/components/accent-color-provider"
 import { ProfileProvider } from "@/components/auth/profile-provider"
 import { UsernameOnboarding } from "@/components/auth/username-onboarding"
@@ -43,7 +42,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <ProfileProvider>
               <AccentColorProvider>
                 {children}
-                <IOSAppPromotion />
                 <UsernameOnboarding />
                 <Toaster position="bottom-right" />
               </AccentColorProvider>

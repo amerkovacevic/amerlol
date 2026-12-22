@@ -13,12 +13,8 @@ import {
 } from "../lib/apps/settings"
 import { AppSettingsProvider, useSettingsContext } from "../components/apps/settings-provider"
 import { AppSettingsPanel } from "../components/apps/app-settings-panel"
-import { calculateTextDiff } from "../lib/apps/text-diff"
-import { changeGameMembership } from "../lib/apps/game-membership"
-import { formatZoneTime, timezoneOffset } from "../lib/apps/timezone"
 import { APP_REGISTRY, validateAppRegistry } from "../lib/apps/registry"
 import { parseLetterboxdCsv, safeMovieUrl, isMovieList } from "../lib/apps/watchlist"
-import { StickrProvider, useStickr } from "../components/apps/stickr/stickr-provider"
 
 const state = vi.hoisted(() => ({
   user: null as null | { uid: string },
@@ -99,32 +95,31 @@ afterEach(cleanup)
 describe("all app settings", () => {
   it("accepts current and legacy exports while rejecting another app's export", () => {
     expect(
-      parseSettingsImport("encryption", {
-        appId: "encryption",
+      parseSettingsImport("lmgtfy", {
+        appId: "lmgtfy",
         version: 1,
-        settings: { fontSize: 18 },
-      }).fontSize
+        settings: { redirectDelay: 18 },
+      }).redirectDelay
     ).toBe(18)
-    expect(parseSettingsImport("encryption", { fontSize: 20 }).fontSize).toBe(20)
+    expect(parseSettingsImport("lmgtfy", { redirectDelay: 20 }).redirectDelay).toBe(20)
     expect(() =>
-      parseSettingsImport("encryption", {
-        appId: "diffchecker",
+      parseSettingsImport("lmgtfy", {
+        appId: "secret-santa",
         version: 1,
-        settings: { fontSize: 18 },
+        settings: { redirectDelay: 18 },
       })
     ).toThrow()
-    expect(() => parseSettingsImport("encryption", { unrelated: true })).toThrow()
+    expect(() => parseSettingsImport("lmgtfy", { unrelated: true })).toThrow()
   })
-  it("covers every registered app, keeping Stickr's combined list/settings provider separate", () => {
+  it("covers every registered app", () => {
     expect(validateAppRegistry()).toEqual({ valid: true, errors: [] })
-    expect(APP_REGISTRY.map((app) => app.appId).sort()).toEqual([...Object.keys(SETTINGS), "stickr"].sort())
+    expect(APP_REGISTRY.map((app) => app.appId).sort()).toEqual(Object.keys(SETTINGS).sort())
   })
   for (const appId of Object.keys(SETTINGS) as SettingsAppId[]) {
     it(`${appId}: loads without writes, saves validated preferences, cancels drafts and resets without touching data`, async () => {
       const originalData = JSON.stringify({
         movies: ["keep"],
         results: [500],
-        duplicates: ["FWC-1"],
         exchanges: ["keep"],
       })
       localStorage.setItem("existing-user-data", originalData)
@@ -155,36 +150,23 @@ describe("all app settings", () => {
   }
   it("recovers malformed fields independently without mutating the source", () => {
     const raw = {
-      fontSize: -1,
-      ignoreCase: true,
-      ignoreWhitespace: "yes",
+      redirectDelay: -1,
+      showQueryInAnimation: false,
+      defaultAnimationSpeed: "fast",
       retainedMetadata: { keep: true },
     }
     const before = JSON.stringify(raw)
-    expect(readSettings("diffchecker", raw)).toEqual({
-      fontSize: 14,
-      showLineNumbers: true,
-      ignoreWhitespace: false,
-      ignoreCase: true,
+    expect(readSettings("lmgtfy", raw)).toEqual({
+      defaultAnimationSpeed: 1,
+      redirectDelay: 1500,
+      showQueryInAnimation: false,
     })
     expect(JSON.stringify(raw)).toBe(before)
-    expect(() => validateSettings("timezone", { defaultTimeZones: ["invalid-zone"] })).toThrow()
     expect(() => validateSettings("lmgtfy", { defaultAnimationSpeed: "2" })).toThrow()
-    expect(() => validateSettings("encryption", { defaultTab: "missing" })).toThrow()
-  })
-  it("preserves legacy local settings without migrating on read", async () => {
-    const raw = JSON.stringify({
-      focusOnCorrectAnswer: false,
-      futureField: "keep",
-    })
-    localStorage.setItem("atlas-sprint-settings", raw)
-    render(panel("atlas-sprint"))
-    await waitFor(() => expect(values().focusOnCorrectAnswer).toBe(false))
-    expect(localStorage.getItem("atlas-sprint-settings")).toBe(raw)
-    expect(localStorage.getItem(settingsStorageKey("atlas-sprint"))).toBeNull()
+    expect(() => validateSettings("secret-santa", { defaultBudget: "x".repeat(51) })).toThrow()
   })
   it("does not claim a save succeeded when local storage is blocked", async () => {
-    render(panel("atlas-sprint"))
+    render(panel("next-watch"))
     await screen.findByRole("checkbox")
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("Storage is full")
@@ -192,12 +174,12 @@ describe("all app settings", () => {
     await userEvent.click(screen.getByRole("checkbox"))
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }))
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Storage is full")
-    expect(values().focusOnCorrectAnswer).toBe(true)
+    expect(values().showYear).toBe(true)
   })
   it("blocks saves after corrupt local data is detected and leaves that data intact", async () => {
-    const key = settingsStorageKey("atlas-sprint")
+    const key = settingsStorageKey("next-watch")
     localStorage.setItem(key, "{broken")
-    render(panel("atlas-sprint"))
+    render(panel("next-watch"))
     await screen.findByRole("alert")
     expect(
       (
@@ -209,53 +191,59 @@ describe("all app settings", () => {
     expect(localStorage.getItem(key)).toBe("{broken")
   })
   it("rejects invalid imports without changing the stored settings", async () => {
-    render(panel("encryption"))
+    render(panel("lmgtfy"))
     const input = await screen.findByLabelText("Import settings")
-    const file = new File(['{"fontSize": -500}'], "bad.json", {
+    const file = new File(['{"redirectDelay": -500}'], "bad.json", {
       type: "application/json",
     })
     Object.defineProperty(file, "text", {
-      value: async () => '{"fontSize": -500}',
+      value: async () => '{"redirectDelay": -500}',
     })
     fireEvent.change(input, { target: { files: [file] } })
     await screen.findByRole("alert")
-    expect(localStorage.getItem(settingsStorageKey("encryption"))).toBeNull()
+    expect(localStorage.getItem(settingsStorageKey("lmgtfy"))).toBeNull()
   })
 })
 
 describe("account settings persistence", () => {
   it("merges local edits without overwriting unrelated preferences changed in another tab", async () => {
-    const key = settingsStorageKey("diffchecker")
-    localStorage.setItem(key, JSON.stringify({ fontSize: 14, ignoreCase: false, futureField: "keep" }))
-    render(panel("diffchecker"))
-    fireEvent.change(await screen.findByLabelText("Text size (px)"), {
+    const key = settingsStorageKey("lmgtfy")
+    localStorage.setItem(
+      key,
+      JSON.stringify({ redirectDelay: 1500, showQueryInAnimation: false, futureField: "keep" })
+    )
+    render(panel("lmgtfy"))
+    fireEvent.change(await screen.findByLabelText("Delay before search (milliseconds)"), {
       target: { value: "18" },
     })
-    localStorage.setItem(key, JSON.stringify({ fontSize: 14, ignoreCase: true, futureField: "keep" }))
+    localStorage.setItem(
+      key,
+      JSON.stringify({ redirectDelay: 1500, showQueryInAnimation: true, futureField: "keep" })
+    )
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }))
-    await waitFor(() => expect(values().fontSize).toBe(18))
+    await waitFor(() => expect(values().redirectDelay).toBe(18))
     expect(JSON.parse(localStorage.getItem(key)!)).toEqual({
-      fontSize: 18,
-      ignoreCase: true,
+      redirectDelay: 18,
+      showQueryInAnimation: true,
       futureField: "keep",
     })
   })
-  const path = "users/alice/encryptionSettings/default"
+  const path = "users/alice/lmgtfySettings/default"
   it("merges only edited preferences and preserves unrelated legacy fields and timestamps", async () => {
     state.user = { uid: "alice" }
     state.documents.set(path, {
-      fontSize: 18,
+      redirectDelay: 18,
       futureField: "keep",
       createdAt: "original",
     })
-    render(panel("encryption"))
-    await waitFor(() => expect(values().fontSize).toBe(18))
-    await userEvent.click(screen.getByRole("checkbox", { name: "Convert as you type" }))
+    render(panel("lmgtfy"))
+    await waitFor(() => expect(values().redirectDelay).toBe(18))
+    await userEvent.click(screen.getByRole("checkbox", { name: "Show query during animation" }))
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }))
     await waitFor(() => expect(state.writes).toHaveBeenCalledTimes(1))
     expect(state.documents.get(path)).toEqual({
-      fontSize: 18,
-      autoConvert: false,
+      redirectDelay: 18,
+      showQueryInAnimation: false,
       futureField: "keep",
       createdAt: "original",
       updatedAt: "server-time",
@@ -263,34 +251,36 @@ describe("account settings persistence", () => {
   })
   it("rejects conflicting edits from another device", async () => {
     state.user = { uid: "alice" }
-    state.documents.set(path, { fontSize: 14 })
-    render(panel("encryption"))
-    const input = await screen.findByLabelText("Text size (px)")
+    state.documents.set(path, { redirectDelay: 1500 })
+    render(panel("lmgtfy"))
+    const input = await screen.findByLabelText("Delay before search (milliseconds)")
     fireEvent.change(input, { target: { value: "18" } })
-    state.documents.set(path, { fontSize: 20 })
+    state.documents.set(path, { redirectDelay: 20 })
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }))
     expect((await screen.findByRole("alert")).textContent).toContain("changed on another device")
     expect(state.writes).not.toHaveBeenCalled()
   })
   it("clears the previous account's draft on account change", async () => {
     state.user = { uid: "alice" }
-    state.documents.set(path, { fontSize: 20 })
-    const view = render(panel("encryption"))
-    await waitFor(() => expect(values().fontSize).toBe(20))
-    fireEvent.change(screen.getByLabelText("Text size (px)"), {
+    state.documents.set(path, { redirectDelay: 20 })
+    const view = render(panel("lmgtfy"))
+    await waitFor(() => expect(values().redirectDelay).toBe(20))
+    fireEvent.change(screen.getByLabelText("Delay before search (milliseconds)"), {
       target: { value: "22" },
     })
     state.user = { uid: "bob" }
-    view.rerender(panel("encryption"))
-    await waitFor(() => expect(values().fontSize).toBe(14))
-    expect((screen.getByLabelText("Text size (px)") as HTMLInputElement).value).toBe("14")
+    view.rerender(panel("lmgtfy"))
+    await waitFor(() => expect(values().redirectDelay).toBe(1500))
+    expect((screen.getByLabelText("Delay before search (milliseconds)") as HTMLInputElement).value).toBe(
+      "1500"
+    )
     expect(state.writes).not.toHaveBeenCalled()
-    expect(state.documents.get(path)).toEqual({ fontSize: 20 })
+    expect(state.documents.get(path)).toEqual({ redirectDelay: 20 })
   })
   it("blocks save when the remote read fails and can retry", async () => {
     state.user = { uid: "alice" }
     state.failRead = true
-    render(panel("encryption"))
+    render(panel("lmgtfy"))
     await screen.findByRole("alert")
     expect(state.writes).not.toHaveBeenCalled()
     state.failRead = false
@@ -300,14 +290,14 @@ describe("account settings persistence", () => {
   it("reports remote write failures and keeps the editable draft", async () => {
     state.user = { uid: "alice" }
     state.failWrite = true
-    render(panel("encryption"))
-    await userEvent.click(await screen.findByRole("checkbox", { name: "Convert as you type" }))
+    render(panel("lmgtfy"))
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Show query during animation" }))
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }))
     expect((await screen.findByRole("alert")).textContent).toBe("Network unavailable")
     expect(
       (
         screen.getByRole("checkbox", {
-          name: "Convert as you type",
+          name: "Show query during animation",
         }) as HTMLInputElement
       ).checked
     ).toBe(false)
@@ -327,131 +317,5 @@ describe("settings behavior and safeguards", () => {
     expect(safeMovieUrl("https://letterboxd.com.evil.example/film/test")).toBeUndefined()
     expect(safeMovieUrl("https://attacker@letterboxd.com/film/test")).toBeUndefined()
     expect(isMovieList([{ id: "1", name: "Movie", year: {} }])).toBe(false)
-  })
-  it("diff comparison honors case and whitespace preferences while preserving original output", () => {
-    expect(
-      calculateTextDiff(" Hello ", "hello", {
-        ignoreCase: true,
-        ignoreWhitespace: true,
-      })
-    ).toEqual([{ type: "equal", content: " Hello ", lineNumber: 1 }])
-    expect(
-      calculateTextDiff("Hello", "hello", {
-        ignoreCase: false,
-        ignoreWhitespace: false,
-      }).map((line) => line.type)
-    ).toEqual(["delete", "insert"])
-    expect(() =>
-      calculateTextDiff("a\n".repeat(2000), "b\n".repeat(2000), {
-        ignoreCase: false,
-        ignoreWhitespace: false,
-      })
-    ).toThrow("too large")
-  })
-  it("formats time and UTC offsets for the selected date, including daylight saving and fractional offsets", () => {
-    const winter = new Date("2026-01-15T20:05:06Z"),
-      summer = new Date("2026-07-15T20:05:06Z")
-    expect(timezoneOffset("America/Chicago", winter)).toBe("UTC-06:00")
-    expect(timezoneOffset("America/Chicago", summer)).toBe("UTC-05:00")
-    expect(timezoneOffset("Asia/Kolkata", summer)).toBe("UTC+05:30")
-    expect(formatZoneTime("UTC", winter, "24", false)).toBe("20:05")
-    expect(formatZoneTime("UTC", winter, "12", true)).toBe("08:05:06 PM")
-  })
-  it("joins and leaves without mutating existing players and enforces capacity", () => {
-    const players = ["alice"]
-    expect(changeGameMembership(players, "bob", 2, true)).toEqual(["alice", "bob"])
-    expect(players).toEqual(["alice"])
-    expect(() => changeGameMembership(["alice", "bob"], "eve", 2, true)).toThrow("full")
-    expect(() => changeGameMembership(players, "alice", 2, true)).toThrow("already")
-    expect(changeGameMembership(["alice", "bob"], "bob", 2, false)).toEqual(["alice"])
-  })
-})
-
-function StickerProbe() {
-  const context = useStickr()
-  return (
-    <>
-      <output data-testid="stickers">{JSON.stringify(context.state)}</output>
-      <button
-        onClick={() =>
-          context.setState((previous) => ({
-            ...previous,
-            displayName: "Changed name",
-          }))
-        }
-      >
-        Edit display name
-      </button>
-    </>
-  )
-}
-describe("sticker data preservation", () => {
-  it("updates a display preference without rewriting either list or metadata", async () => {
-    state.user = { uid: "alice" }
-    const path = "users/alice/stickrSettings/default"
-    state.documents.set(path, {
-      albumPresetId: "custom",
-      customStickerCount: 100,
-      displayName: "Original",
-      shareCardTheme: "dark",
-      duplicates: ["1", "2"],
-      needs: ["3"],
-      createdAt: "original",
-      futureField: "keep",
-    })
-    render(
-      <StickrProvider>
-        <StickerProbe />
-      </StickrProvider>
-    )
-    await waitFor(() => expect(screen.getByTestId("stickers").textContent).toContain("Original"))
-    expect(state.writes).not.toHaveBeenCalled()
-    await userEvent.click(screen.getByRole("button", { name: "Edit display name" }))
-    await waitFor(() => expect(state.writes).toHaveBeenCalledTimes(1))
-    expect(state.writes.mock.calls[0][1]).toEqual({
-      displayName: "Changed name",
-      updatedAt: "server-time",
-    })
-    expect(state.documents.get(path)).toMatchObject({
-      duplicates: ["1", "2"],
-      needs: ["3"],
-      createdAt: "original",
-      futureField: "keep",
-    })
-  })
-  it("does not copy guest or previous-account lists into a different account", async () => {
-    const guest = JSON.stringify({
-      albumPresetId: "custom",
-      customStickerCount: 100,
-      duplicates: ["9"],
-      needs: ["10"],
-    })
-    localStorage.setItem("stickr-v1", guest)
-    state.user = { uid: "alice" }
-    state.documents.set("users/alice/stickrSettings/default", {
-      albumPresetId: "custom",
-      customStickerCount: 100,
-      duplicates: ["1"],
-      needs: ["2"],
-    })
-    const view = render(
-      <StickrProvider>
-        <StickerProbe />
-      </StickrProvider>
-    )
-    await waitFor(() =>
-      expect(JSON.parse(screen.getByTestId("stickers").textContent!).duplicates).toEqual(["1"])
-    )
-    state.user = { uid: "bob" }
-    view.rerender(
-      <StickrProvider>
-        <StickerProbe />
-      </StickrProvider>
-    )
-    await waitFor(() =>
-      expect(JSON.parse(screen.getByTestId("stickers").textContent!).duplicates).toEqual([])
-    )
-    expect(state.writes).not.toHaveBeenCalled()
-    expect(localStorage.getItem("stickr-v1")).toBe(guest)
   })
 })

@@ -12,10 +12,9 @@ interface AppShellLayoutProps {
   app: Pick<AppEntry, "name" | "description">
   children: React.ReactNode
   settingsContent: React.ReactNode
-  additionalTabs?: Array<{ value: string; label: string; content: React.ReactNode }>
 }
 
-export function AppShellLayout({ app, children, settingsContent, additionalTabs = [] }: AppShellLayoutProps) {
+export function AppShellLayout({ app, children, settingsContent }: AppShellLayoutProps) {
   return (
     <main id="main" className="container mx-auto px-4 py-8">
       <Button asChild variant="ghost" className="mb-6">
@@ -39,22 +38,12 @@ export function AppShellLayout({ app, children, settingsContent, additionalTabs 
           className="h-auto min-h-10 max-w-full flex-wrap justify-start"
         >
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          {additionalTabs.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value}>
-              {tab.label}
-            </TabsTrigger>
-          ))}
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
         {/* Force-mounted so in-progress games and form input survive visiting Settings. */}
         <TabsContent value="overview" forceMount className="mt-6 data-[state=inactive]:hidden">
           {children}
         </TabsContent>
-        {additionalTabs.map((tab) => (
-          <TabsContent key={tab.value} value={tab.value} className="mt-6">
-            {tab.content}
-          </TabsContent>
-        ))}
         <TabsContent value="settings" className="mt-6">
           {settingsContent}
         </TabsContent>

@@ -11,17 +11,12 @@ const mocks = vi.hoisted(() => ({
   user: null as null | { uid: string },
   documents: new Map<string, Record<string, unknown>>(),
   listeners: new Map<string, (snapshot: unknown) => void>(),
-  ensurePlayerIdentity: vi.fn(async () => ({
-    uid: "guest",
-    isAnonymous: true,
-  })),
 }))
 vi.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => ({
     user: mocks.user,
     account: mocks.user,
     loading: false,
-    ensurePlayerIdentity: mocks.ensurePlayerIdentity,
   }),
 }))
 vi.mock("@/components/auth/auth-dialog", () => ({ AuthDialog: () => null }))
@@ -29,11 +24,6 @@ vi.mock("@/components/accent-color-provider", () => ({
   useAccentColor: () => ({ color: "teal", saving: false, setColor: vi.fn() }),
 }))
 vi.mock("@/lib/firebase/db", () => ({ db: {} }))
-vi.mock("@/components/apps/atlas-sprint/country-map", () => ({
-  CountryMap: (props: { focusOnGuess: boolean }) => (
-    <div data-testid="country-map" data-focus={String(props.focusOnGuess)} />
-  ),
-}))
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }))
@@ -81,18 +71,6 @@ vi.mock("firebase/firestore", async (original) => ({
     commit: mocks.writes,
   }),
 }))
-vi.mock("@/lib/football-deepcuts/static-game", async (original) => ({
-  ...(await original<typeof import("../lib/football-deepcuts/static-game")>()),
-  selectStaticDailyQuestions: (questions: unknown[]) => questions,
-}))
-const question = {
-  id: "q1",
-  type: "club_pair",
-  clubIds: ["c1", "c2"],
-  prompt: "Name a player",
-  answerCount: 7,
-  answers: [],
-}
 beforeEach(() => {
   localStorage.clear()
   mocks.writes.mockClear()
@@ -106,24 +84,6 @@ beforeEach(() => {
       unobserve() {}
       disconnect() {}
     }
-  )
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => ({
-      ok: true,
-      json: async () =>
-        url.includes("football-manager-teams")
-          ? { countries: [] }
-          : {
-              meta: {},
-              clubs: [
-                { id: "c1", name: "Club 1" },
-                { id: "c2", name: "Club 2" },
-              ],
-              players: [],
-              questions: [question],
-            },
-    }))
   )
 })
 afterEach(() => {
@@ -163,74 +123,11 @@ for (const app of APP_REGISTRY)
       app.name,
     ])
     await openSettings()
-    if (app.appId === "stickr") await screen.findByText("Stickr Settings")
-    else {
-      await screen.findByRole("button", { name: "Reset preferences" })
-      expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0)
-    }
+    await screen.findByRole("button", { name: "Reset preferences" })
+    expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0)
     expect(mocks.writes).not.toHaveBeenCalled()
     expect(localStorage.length).toBe(0)
   })
-
-it("keeps text in memory when switching tabs and applies diff preferences to the comparison", async () => {
-  await mount("diffchecker")
-  fireEvent.change(screen.getByPlaceholderText("Enter original text here..."), {
-    target: { value: " Hello " },
-  })
-  fireEvent.change(screen.getByPlaceholderText("Enter changed text here..."), {
-    target: { value: "hello" },
-  })
-  await openSettings()
-  await userEvent.click(screen.getByRole("checkbox", { name: "Ignore letter case" }))
-  await userEvent.click(
-    screen.getByRole("checkbox", {
-      name: "Ignore leading and trailing whitespace",
-    })
-  )
-  fireEvent.change(screen.getByLabelText("Text size (px)"), {
-    target: { value: "20" },
-  })
-  await save()
-  await overview()
-  expect((screen.getByPlaceholderText("Enter original text here...") as HTMLTextAreaElement).value).toBe(
-    " Hello "
-  )
-  await userEvent.click(screen.getByRole("button", { name: "Find Difference" }))
-  expect(screen.getByText("Hello").parentElement?.className).toContain("bg-transparent")
-  expect(document.querySelector("pre")?.style.fontSize).toBe("20px")
-})
-
-it("applies time zone defaults and display preferences", async () => {
-  await mount("timezone")
-  await openSettings()
-  fireEvent.change(screen.getByLabelText(/Default time zones/), {
-    target: { value: "Asia/Kolkata" },
-  })
-  fireEvent.change(screen.getByLabelText("Time format"), {
-    target: { value: "24" },
-  })
-  await userEvent.click(screen.getByRole("checkbox", { name: "Show seconds" }))
-  await userEvent.click(screen.getByRole("checkbox", { name: "Show day/night indicator" }))
-  await userEvent.click(screen.getByRole("checkbox", { name: "Refresh automatically" }))
-  await save()
-  await overview()
-  expect(screen.getByText("Kolkata")).toBeTruthy()
-  expect(screen.queryByText("New York")).toBeNull()
-  expect(screen.queryByText("Day")).toBeNull()
-  expect(screen.queryByText("Night")).toBeNull()
-  expect(screen.getByText("UTC+05:30")).toBeTruthy()
-})
-
-it("applies encoding tool defaults and preserves input across hub settings tabs", async () => {
-  await mount("encryption")
-  await openSettings()
-  fireEvent.change(screen.getByLabelText("Default tool"), {
-    target: { value: "hex" },
-  })
-  await save()
-  await overview()
-  expect(screen.getByRole("tab", { name: "Hex" }).getAttribute("data-state")).toBe("active")
-})
 
 it("embeds playback settings in generated search links and accepts literal percent characters", async () => {
   await mount("lmgtfy")
@@ -250,18 +147,6 @@ it("embeds playback settings in generated search links and accepts literal perce
   expect(url.searchParams.get("speed")).toBe("2")
   expect(url.searchParams.get("delay")).toBe("500")
   expect(url.searchParams.get("show")).toBe("0")
-})
-
-it("shows the missing Deepcuts display settings and applies them", async () => {
-  await mount("football-deepcuts")
-  await screen.findByText("7 sourced answers in the database")
-  await openSettings()
-  await userEvent.click(screen.getByRole("checkbox", { name: "Show sourced answer counts" }))
-  await userEvent.click(screen.getByRole("checkbox", { name: "Show question mix guide" }))
-  await save()
-  await overview()
-  expect(screen.queryByText("7 sourced answers in the database")).toBeNull()
-  expect(screen.queryByText("Question mix")).toBeNull()
 })
 
 it("preserves an existing watchlist while changing Next Watch preferences", async () => {
@@ -287,46 +172,6 @@ it("does not overwrite a malformed watchlist on visit", async () => {
   expect(localStorage.getItem("next-watch-movies-v1")).toBe("{broken")
 })
 
-it("Stickr preference reset leaves album and both sticker lists intact", async () => {
-  localStorage.setItem(
-    "stickr-v1",
-    JSON.stringify({
-      albumPresetId: "custom",
-      customStickerCount: 100,
-      displayName: "My name",
-      shareCardTheme: "light",
-      duplicates: ["1", "2"],
-      needs: ["3"],
-    })
-  )
-  await mount("stickr")
-  await openSettings()
-  await userEvent.click(await screen.findByRole("button", { name: "Reset display preferences" }))
-  const saved = JSON.parse(localStorage.getItem("stickr-v1")!)
-  expect(saved.duplicates).toEqual(["1", "2"])
-  expect(saved.needs).toEqual(["3"])
-  expect(saved.albumPresetId).toBe("custom")
-  expect(saved.customStickerCount).toBe(100)
-  expect(saved.shareCardTheme).toBe("dark")
-})
-
-it("applies Pickup Soccer defaults to new forms without creating a game", async () => {
-  await mount("pickup-soccer")
-  await openSettings()
-  fireEvent.change(screen.getByLabelText("Default player limit"), {
-    target: { value: "16" },
-  })
-  fireEvent.change(screen.getByLabelText("Default game location"), {
-    target: { value: "Forest Park" },
-  })
-  await save()
-  await overview()
-  await userEvent.click(screen.getByRole("button", { name: "Create Game" }))
-  expect((screen.getByLabelText("Max Players *") as HTMLInputElement).value).toBe("16")
-  expect((screen.getByLabelText("Location *") as HTMLInputElement).value).toBe("Forest Park")
-  expect(mocks.writes).not.toHaveBeenCalled()
-})
-
 it("applies Secret Santa's budget only to a new exchange form", async () => {
   await mount("secret-santa")
   await openSettings()
@@ -338,59 +183,6 @@ it("applies Secret Santa's budget only to a new exchange form", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Create Exchange" }))
   expect((screen.getByLabelText(/Budget/) as HTMLInputElement).value).toBe("$50")
   expect(mocks.writes).not.toHaveBeenCalled()
-})
-
-it("applies Color Crafter's default color count to new palettes without saving a palette", async () => {
-  await mount("color-palette-crafter")
-  await openSettings()
-  fireEvent.change(screen.getByLabelText("Colors in new palettes"), {
-    target: { value: "6" },
-  })
-  await save()
-  await overview()
-  await userEvent.click(screen.getByRole("button", { name: "Create" }))
-  expect(document.querySelectorAll('input[type="color"]')).toHaveLength(6)
-  expect(mocks.writes).not.toHaveBeenCalled()
-})
-
-it("applies Football Manager picking defaults to the active controls", async () => {
-  await mount("football-manager-team-picker")
-  await openSettings()
-  fireEvent.change(screen.getByLabelText("Default picking mode"), {
-    target: { value: "multiple" },
-  })
-  fireEvent.change(screen.getByLabelText("Default number of picks"), {
-    target: { value: "8" },
-  })
-  await save()
-  await overview()
-  expect(screen.getByText("Number of Teams")).toBeTruthy()
-  expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe("8")
-})
-
-it("updates Atlas Sprint's map focus preference during an active game", async () => {
-  await mount("atlas-sprint")
-  await userEvent.click(screen.getByRole("button", { name: /Start/i }))
-  expect(screen.getByTestId("country-map").getAttribute("data-focus")).toBe("true")
-  await openSettings()
-  await userEvent.click(screen.getByRole("checkbox", { name: "Focus map on correct answers" }))
-  await save()
-  await overview()
-  expect(screen.getByTestId("country-map").getAttribute("data-focus")).toBe("false")
-  expect(screen.getByLabelText("Country")).toBeTruthy()
-})
-
-it("applies Gauntlet hint visibility without resetting a running game", async () => {
-  mocks.user = { uid: "player" }
-  await mount("amer-gauntlet")
-  await userEvent.click(await screen.findByRole("button", { name: "Start Challenge" }))
-  expect(screen.getByRole("button", { name: "Use Hint (-100 pts)" })).toBeTruthy()
-  await openSettings()
-  await userEvent.click(screen.getByRole("checkbox", { name: "Enable hints" }))
-  await save()
-  await overview()
-  expect(screen.queryByRole("button", { name: "Use Hint (-100 pts)" })).toBeNull()
-  expect(screen.queryByRole("button", { name: "Start Challenge" })).toBeNull()
 })
 
 it("generates a Let Me Google That link straight from an example query", async () => {

@@ -15,18 +15,3 @@ export async function copyText(text: string, successMessage = "Copied to clipboa
     return false
   }
 }
-
-/** Saves a Blob through a temporary link. */
-export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement("a")
-  link.href = url
-  link.download = filename
-  link.click()
-  // Revoking synchronously can cancel the download in some browsers.
-  setTimeout(() => URL.revokeObjectURL(url), 0)
-}
-
-export function downloadText(text: string, filename: string, type = "text/plain"): void {
-  downloadBlob(new Blob([text], { type }), filename)
-}
