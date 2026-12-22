@@ -16,6 +16,16 @@ const LOADING: Profile = { status: "loading", username: null, accentColor: undef
 
 const ProfileContext = React.createContext<Profile>(SIGNED_OUT)
 
+/** The username typed into the sign-up form, while it is being saved or after saving it failed. */
+interface SignUpUsername {
+  username: string
+  saving: boolean
+}
+const SignUpContext = React.createContext<{
+  signUp: SignUpUsername | null
+  setSignUp: (next: SignUpUsername | null) => void
+}>({ signUp: null, setSignUp: () => {} })
+
 function toProfile(data: DocumentData | undefined): Profile {
   const username = typeof data?.username === "string" && data.username.trim() ? data.username : null
   return { status: "ready", username, accentColor: data?.accentColor }
@@ -25,6 +35,8 @@ function toProfile(data: DocumentData | undefined): Profile {
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const { account } = useAuth()
   const uid = account?.uid ?? null
+  const [signUp, setSignUp] = React.useState<SignUpUsername | null>(null)
+  const signUpValue = React.useMemo(() => ({ signUp, setSignUp }), [signUp])
   const [state, setState] = React.useState<{ uid: string; profile: Profile } | null>(null)
 
   React.useEffect(() => {
@@ -51,11 +63,20 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
   // A snapshot that belongs to a previously signed-in account is never shown.
   const profile = !uid ? SIGNED_OUT : state?.uid === uid ? state.profile : LOADING
-  return <ProfileContext.Provider value={profile}>{children}</ProfileContext.Provider>
+  return (
+    <SignUpContext.Provider value={signUpValue}>
+      <ProfileContext.Provider value={profile}>{children}</ProfileContext.Provider>
+    </SignUpContext.Provider>
+  )
 }
 
 export function useProfile() {
   return React.useContext(ProfileContext)
+}
+
+/** Lives above the sign-in dialog, which unmounts as soon as the new account exists. */
+export function useSignUpUsername() {
+  return React.useContext(SignUpContext)
 }
 
 /** Writes profile fields for an account; loads Firestore on demand. */

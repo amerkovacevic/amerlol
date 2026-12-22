@@ -9,11 +9,13 @@ import {
 } from "firebase/auth"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
+import { saveProfile, useSignUpUsername } from "@/components/auth/profile-provider"
+import { UsernameField } from "@/components/auth/username-field"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { getUsernameError } from "@/lib/account/username"
 import { auth } from "@/lib/firebase/config"
 import { getAuthErrorMessage, logUnexpectedError } from "@/lib/firebase/user-facing-errors"
 
@@ -29,10 +31,17 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
   const [password, setPassword] = React.useState("")
   const [loading, setLoading] = React.useState(false)
   const [authMode, setAuthMode] = React.useState<AuthMode>("signin")
+  const [username, setUsername] = React.useState("")
+  const [usernameError, setUsernameError] = React.useState("")
+  const { setSignUp } = useSignUpUsername()
+  const signingUp = authMode === "signup"
 
   const close = () => {
     setEmail("")
     setPassword("")
+    setUsername("")
+    setUsernameError("")
+    setAuthMode("signin")
     onOpenChange(false)
   }
 
@@ -51,15 +60,38 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
     }
   }
 
+  const createAccount = async () => {
+    // Announced before the account exists so the username prompt doesn't flash up while this saves.
+    setSignUp({ username, saving: true })
+    let created = false
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, email, password)
+      created = true
+      await saveProfile(user.uid, { username, email: user.email || email })
+      setSignUp(null)
+    } catch (error) {
+      if (!created) {
+        setSignUp(null)
+        throw error
+      }
+      // The account is fine; the username prompt takes over with what they typed.
+      logUnexpectedError("auth:username", error)
+      setSignUp({ username, saving: false })
+    }
+  }
+
   const handleEmailSubmit = (event: React.FormEvent) => {
     event.preventDefault()
-    void run(
-      () =>
-        authMode === "signin"
-          ? signInWithEmailAndPassword(auth, email, password)
-          : createUserWithEmailAndPassword(auth, email, password),
-      authMode === "signin" ? "Signed in successfully" : "Account created successfully"
-    )
+    if (!signingUp) {
+      void run(() => signInWithEmailAndPassword(auth, email, password), "Signed in successfully")
+      return
+    }
+    const invalid = getUsernameError(username)
+    if (invalid) {
+      setUsernameError(invalid)
+      return
+    }
+    void run(createAccount, "Account created successfully")
   }
 
   const handleGoogleSignIn = () =>
@@ -69,93 +101,99 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Sign In / Sign Up</DialogTitle>
-          <DialogDescription>Choose your preferred authentication method</DialogDescription>
+          <DialogTitle>{signingUp ? "Create your account" : "Sign in"}</DialogTitle>
+          <DialogDescription>
+            {signingUp
+              ? "Pick the username people will see across amer.lol. You can change it later."
+              : "Welcome back to amer.lol."}
+          </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="email" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="email">Email</TabsTrigger>
-            <TabsTrigger value="google">Google</TabsTrigger>
-          </TabsList>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={handleGoogleSignIn}
+          disabled={loading}
+        >
+          <GoogleIcon />
+          Continue with Google
+        </Button>
 
-          <TabsContent value="email" className="mt-4 space-y-4">
-            <Tabs
-              value={authMode}
-              onValueChange={(value) => setAuthMode(value as AuthMode)}
-              className="w-full"
-            >
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="signin">Sign In</TabsTrigger>
-                <TabsTrigger value="signup">Sign Up</TabsTrigger>
-              </TabsList>
-            </Tabs>
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          or use your email
+          <span className="h-px flex-1 bg-border" aria-hidden="true" />
+        </div>
 
-            <form onSubmit={handleEmailSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                  disabled={loading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete={authMode === "signin" ? "current-password" : "new-password"}
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  disabled={loading}
-                  minLength={6}
-                />
-              </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {authMode === "signin" ? "Signing in..." : "Signing up..."}
-                  </>
-                ) : authMode === "signin" ? (
-                  "Sign In"
-                ) : (
-                  "Sign Up"
-                )}
-              </Button>
-            </form>
-          </TabsContent>
-
-          <TabsContent value="google" className="mt-4 space-y-4">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleGoogleSignIn}
+        <form onSubmit={handleEmailSubmit} className="space-y-4">
+          {signingUp && (
+            <UsernameField
+              id="signup-username"
+              value={username}
+              error={usernameError}
+              onChange={(next) => {
+                setUsername(next)
+                setUsernameError("")
+              }}
               disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  <GoogleIcon />
-                  Continue with Google
-                </>
-              )}
-            </Button>
-          </TabsContent>
-        </Tabs>
+              autoFocus
+            />
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              disabled={loading}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              type="password"
+              autoComplete={signingUp ? "new-password" : "current-password"}
+              placeholder="••••••••"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              disabled={loading}
+              minLength={6}
+            />
+          </div>
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+            {signingUp
+              ? loading
+                ? "Creating account…"
+                : "Create account"
+              : loading
+                ? "Signing in…"
+                : "Sign in"}
+          </Button>
+        </form>
+
+        <p className="text-center text-sm text-muted-foreground">
+          {signingUp ? "Already have an account?" : "New here?"}{" "}
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0"
+            onClick={() => {
+              setAuthMode(signingUp ? "signin" : "signup")
+              setUsernameError("")
+            }}
+            disabled={loading}
+          >
+            {signingUp ? "Sign in" : "Create an account"}
+          </Button>
+        </p>
       </DialogContent>
     </Dialog>
   )

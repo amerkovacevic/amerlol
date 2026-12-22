@@ -3,30 +3,27 @@
 import * as React from "react"
 import { AtSign, Loader2 } from "lucide-react"
 import { useAuth } from "@/components/auth/auth-provider"
-import { saveProfile, useProfile } from "@/components/auth/profile-provider"
+import { saveProfile, useProfile, useSignUpUsername } from "@/components/auth/profile-provider"
+import { UsernameField } from "@/components/auth/username-field"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { getUsernameError, normalizeUsernameInput, USERNAME_MAX_LENGTH } from "@/lib/account/username"
+import { getUsernameError, suggestUsername } from "@/lib/account/username"
 
-function suggestedUsername(displayName?: string | null, email?: string | null) {
-  const source = displayName || email?.split("@")[0] || ""
-  return normalizeUsernameInput(source.replace(/\s+/g, "_"))
-}
-
+/** Asks for a username when an account has none: Google sign-ups, or a sign-up whose save failed. */
 export function UsernameOnboarding() {
   const { account: user } = useAuth()
   const profile = useProfile()
+  const { signUp } = useSignUpUsername()
   // null until the person types, so the suggestion tracks the account until then.
   const [draft, setDraft] = React.useState<string | null>(null)
   const [error, setError] = React.useState("")
   const [saving, setSaving] = React.useState(false)
   const [savedFor, setSavedFor] = React.useState<string | null>(null)
 
-  const username = draft ?? suggestedUsername(user?.displayName, user?.email)
+  const username = draft ?? (signUp?.username || suggestUsername(user?.displayName, user?.email))
   const open = Boolean(
     user &&
+      !signUp?.saving &&
       savedFor !== user.uid &&
       (profile.status === "ready" || profile.status === "error") &&
       !profile.username
@@ -36,8 +33,7 @@ export function UsernameOnboarding() {
     event.preventDefault()
     if (!user) return
 
-    const next = normalizeUsernameInput(username)
-    const validationError = getUsernameError(next)
+    const validationError = getUsernameError(username)
     if (validationError) {
       setError(validationError)
       return
@@ -47,7 +43,7 @@ export function UsernameOnboarding() {
     setError("")
     try {
       await saveProfile(user.uid, {
-        username: next,
+        username,
         email: user.email || "",
         ...(user.displayName ? { displayName: user.displayName } : {}),
       })
@@ -78,39 +74,17 @@ export function UsernameOnboarding() {
         </DialogHeader>
 
         <form onSubmit={saveUsername} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="first-username">Username</Label>
-            <div className="relative">
-              <AtSign
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                id="first-username"
-                value={username}
-                onChange={(event) => {
-                  setDraft(normalizeUsernameInput(event.target.value))
-                  setError("")
-                }}
-                className="pl-9"
-                placeholder="your_name"
-                autoComplete="username"
-                maxLength={USERNAME_MAX_LENGTH}
-                autoFocus
-                aria-invalid={Boolean(error)}
-                aria-describedby="first-username-help first-username-error"
-                disabled={saving}
-              />
-            </div>
-            <p id="first-username-help" className="text-xs text-muted-foreground">
-              3–24 characters. Letters, numbers, and underscores only.
-            </p>
-            {error && (
-              <p id="first-username-error" role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-          </div>
+          <UsernameField
+            id="first-username"
+            value={username}
+            error={error}
+            onChange={(next) => {
+              setDraft(next)
+              setError("")
+            }}
+            disabled={saving}
+            autoFocus
+          />
           <Button type="submit" className="w-full" disabled={saving}>
             {saving ? (
               <>
