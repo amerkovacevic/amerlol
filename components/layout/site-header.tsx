@@ -23,7 +23,9 @@ export function SiteHeader() {
         aria-current={pathname === "/" ? "page" : undefined}
       >
         <Image src="/logo-64.webp" alt="" width={40} height={40} className="h-10 w-10" priority />
-        <span className="display text-xl font-extrabold">amer.lol</span>
+        <span className="display text-xl font-extrabold max-[380px]:text-lg max-[359px]:sr-only">
+          amer.lol
+        </span>
       </Link>
       <nav aria-label="Main">
         <Link

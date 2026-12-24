@@ -44,7 +44,8 @@ export function AccountMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="max-w-30 sm:max-w-[200px] gap-2">
           <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{name}</span>
+          {/* No room for a name next to the logo on phones. */}
+          <span className="truncate max-[440px]:sr-only">{name}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
