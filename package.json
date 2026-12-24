@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build --webpack",
+    "build": "next build --webpack && node scripts/fix-preload-files.mjs",
     "lint": "eslint .",
     "test:foundation": "vitest run",
     "test:rules": "firebase emulators:exec --only firestore --project demo-amerlol-audit --config firebase.test.json \"vitest run --config vitest.rules.config.mts\"",
