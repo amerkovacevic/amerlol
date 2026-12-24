@@ -37,7 +37,7 @@ lib/
   hooks/                   useAsync, useHydrated
   firebase/                config.ts (app + auth), db.ts (Firestore), user-facing errors
   account/  secret-santa/  whos-in/     Data access for accounts and the shared apps
-scripts/                   Firestore rules generation, and a fix for Windows builds
+scripts/                   Firestore rules generation, local emulators and a fix for Windows builds
 tests/                     Vitest suites
 docs/                      Guides and known issues
 ```

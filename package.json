@@ -4,11 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "dev:local": "firebase emulators:exec --only auth,firestore --project demo-amerlol-audit --config firebase.test.json \"next dev --webpack\"",
+    "dev:local": "node scripts/with-emulators.mjs auth,firestore \"next dev --webpack\"",
     "build": "next build --webpack && node scripts/fix-preload-files.mjs",
     "lint": "eslint .",
     "test:foundation": "vitest run",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-amerlol-audit --config firebase.test.json \"vitest run --config vitest.rules.config.mts\"",
+    "test:rules": "node scripts/with-emulators.mjs firestore \"vitest run --config vitest.rules.config.mts\"",
     "generate:settings-rules": "node --experimental-strip-types scripts/generate-settings-rules.mjs",
     "check:settings-rules": "node --experimental-strip-types scripts/generate-settings-rules.mjs --check",
     "check:foundation": "npm run check:settings-rules && npm run format:check && npm run lint && npm run typecheck && npm run test:foundation && npm run build",
