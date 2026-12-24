@@ -1,10 +1,8 @@
-import * as React from "react"
 import { beforeEach, afterEach, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { APP_REGISTRY } from "../lib/apps/registry"
 import { HubApp } from "../lib/apps/components"
-import { settingsStorageKey, type SettingsAppId } from "../lib/apps/settings"
 
 const mocks = vi.hoisted(() => ({
   writes: vi.fn(),
@@ -186,6 +184,17 @@ it("does not overwrite a malformed watchlist on visit", async () => {
   await mount("next-watch")
   await openSettings()
   expect(localStorage.getItem("next-watch-movies-v1")).toBe("{broken")
+})
+
+it("asks before clearing a Next Watch list", async () => {
+  localStorage.setItem("next-watch-movies-v1", JSON.stringify([{ id: "a", name: "Heat" }]))
+  await mount("next-watch")
+  await userEvent.click(await screen.findByRole("button", { name: "Clear the list" }))
+  await userEvent.click(screen.getByRole("button", { name: "Keep it" }))
+  expect(screen.getByRole("button", { name: "Remove Heat" })).toBeTruthy()
+  await userEvent.click(screen.getByRole("button", { name: "Clear the list" }))
+  await userEvent.click(screen.getByRole("button", { name: "Clear it" }))
+  await waitFor(() => expect(localStorage.getItem("next-watch-movies-v1")).toBe("[]"))
 })
 
 it("applies Secret Santa's budget only to a new exchange form", async () => {

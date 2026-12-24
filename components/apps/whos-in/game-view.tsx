@@ -70,7 +70,7 @@ export function GameView({ gameId }: { gameId: string }) {
       {game.note && <p className="mt-3 max-w-152 whitespace-pre-line wrap-break-word text-lg">{game.note}</p>}
       <p className="mt-3 text-muted-foreground">Set up by {game.hostName}</p>
 
-      <div className="mt-8 grid items-start gap-x-14 gap-y-10 lg:grid-cols-[1.2fr_.8fr]">
+      <div className="mt-8 grid items-start gap-x-14 gap-y-10 grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)]">
         <div className="order-2 lg:order-1">
           <section aria-labelledby="roster-title">
             <h2 id="roster-title" className="text-3xl font-extrabold">

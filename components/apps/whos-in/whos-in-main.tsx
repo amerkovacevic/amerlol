@@ -59,7 +59,7 @@ function Home() {
   const host = { uid: account.uid, name: cleanName(account.displayName || username || "The host") }
 
   return (
-    <div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-[1.2fr_.8fr]">
+    <div className="grid items-start gap-x-14 gap-y-12 grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)]">
       <section aria-labelledby="new-game">
         <h2 id="new-game" className="mb-6 text-3xl font-extrabold">
           Start a game

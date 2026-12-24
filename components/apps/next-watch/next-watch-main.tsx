@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { FlickFeedAd } from "@/components/apps/next-watch/flickfeed-ad"
 import { useAppSettings } from "@/components/apps/settings-provider"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { isMovieList, parseLetterboxdCsv, safeMovieUrl, type Movie } from "@/lib/apps/watchlist"
@@ -57,6 +58,7 @@ export function NextWatchMain() {
   const [winner, setWinner] = React.useState<Movie | null>(null)
   const [search, setSearch] = React.useState("")
   const [newMovie, setNewMovie] = React.useState("")
+  const [clearing, setClearing] = React.useState(false)
   const [dragging, setDragging] = React.useState(false)
 
   React.useEffect(() => {
@@ -134,8 +136,9 @@ export function NextWatchMain() {
           event.target.value = ""
         }}
       />
-      <div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-[1.2fr_.8fr]">
-        <section aria-label="Wheel">
+      <div className="grid items-start gap-x-14 gap-y-12 grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)]">
+        {/* The spinning wheel is a rotated square, whose corners would widen the page on phones. */}
+        <section aria-label="Wheel" className="overflow-x-clip">
           <div className="flex flex-col items-center">
             {movies.length ? (
               <>
@@ -322,10 +325,8 @@ export function NextWatchMain() {
                   variant="ghost"
                   size="sm"
                   className="mt-4 self-start px-0 text-muted-foreground hover:bg-transparent hover:text-destructive hover:underline"
-                  onClick={() => {
-                    setMovies([])
-                    setWinner(null)
-                  }}
+                  disabled={spinning}
+                  onClick={() => setClearing(true)}
                 >
                   Clear the list
                 </Button>
@@ -335,6 +336,20 @@ export function NextWatchMain() {
           <FlickFeedAd />
         </div>
       </div>
+      <ConfirmDialog
+        open={clearing}
+        title="Clear the list?"
+        confirmLabel="Clear it"
+        cancelLabel="Keep it"
+        destructive
+        onClose={() => setClearing(false)}
+        onConfirm={async () => {
+          setMovies([])
+          return true
+        }}
+      >
+        Every movie comes off the wheel, and there&apos;s no undo.
+      </ConfirmDialog>
       <Dialog
         open={Boolean(winner)}
         onOpenChange={(open) => {

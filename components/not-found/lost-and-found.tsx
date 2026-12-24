@@ -209,7 +209,7 @@ function LostAndFoundPage() {
                     <p className="mb-2 font-bold text-primary">
                       {broken ? "405 · 404 Not Found" : "You have entered the void"}
                     </p>
-                    <h1 className="break-all text-3xl font-black sm:text-5xl">
+                    <h1 className="wrap-anywhere text-3xl font-black sm:text-5xl">
                       {broken ? "Great. You lost the error page." : path}
                     </h1>
                     {falseHope === "lost" && (
