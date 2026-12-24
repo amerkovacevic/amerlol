@@ -9,9 +9,12 @@ Requires Node.js 22+. Firebase settings come from `NEXT_PUBLIC_FIREBASE_*` varia
 
 ```bash
 npm install
-npm run dev     # http://localhost:3000
+npm run dev     # http://localhost:3000, using the live database
 npm run build   # static site in out/
 ```
+
+`npm run dev:local` runs the same site against a throwaway database and sign-in on this computer (needs Java 25+).
+Use it to try sign-ups, exchanges and games without touching real data. Everything in it is gone when it stops.
 
 ## Project structure
 
@@ -34,7 +37,7 @@ lib/
   hooks/                   useAsync, useHydrated
   firebase/                config.ts (app + auth), db.ts (Firestore), user-facing errors
   account/  secret-santa/  whos-in/     Data access for accounts and the shared apps
-scripts/                   Firestore rules generation
+scripts/                   Firestore rules generation, and a fix for Windows builds
 tests/                     Vitest suites
 docs/                      Guides and known issues
 ```
@@ -51,11 +54,12 @@ To add an app, follow [docs/creating-new-apps.md](docs/creating-new-apps.md). Op
 
 ## Data
 
-`firestore.rules` is the source of truth for the data model. Per-user data lives under `users/{uid}`
-(profile fields plus one settings subcollection per app); shared data lives in `secretSantaExchanges` and
-`whosInGames`. `usernames/{lowercase name}` reserves each @username for one account; `saveProfile` keeps it in
-step. Who's In guests use Firebase anonymous sign-in, so that provider must stay enabled. Settings validators in
-the rules are generated from `lib/apps/settings.ts` with `npm run generate:settings-rules`.
+`firestore.rules` is the source of truth for the data model. Per-user data lives under `users/{uid}` (profile
+fields plus one settings subcollection per app). Shared data lives in `secretSantaExchanges` and
+`whosInGames`; both open by link, where the id is the invitation, and nobody can list other people's.
+`usernames/{lowercase name}` reserves each @username for one account; `saveProfile` keeps it in step. Who's In
+guests use Firebase anonymous sign-in, so that provider must stay enabled. Settings validators in the rules
+are generated from `lib/apps/settings.ts` with `npm run generate:settings-rules`.
 
 ## Checks
 
@@ -66,6 +70,18 @@ npm run format            # apply Prettier
 ```
 
 CI runs the same checks on pushes and pull requests (`.github/workflows/validate.yml`).
+
+## Deploying
+
+Deploy from an up-to-date `main`. The site and the database rules deploy separately:
+
+```bash
+npm run build && npx firebase deploy --only hosting
+npx firebase deploy --only firestore:rules
+```
+
+When a change needs both, think about the order: people keep using the old site until they refresh. Rules that
+allow less go live after the site that copes with them.
 
 ## Design
 

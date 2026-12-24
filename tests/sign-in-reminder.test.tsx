@@ -1,4 +1,3 @@
-import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { SignInReminder } from "../components/auth/sign-in-reminder"

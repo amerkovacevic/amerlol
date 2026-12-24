@@ -27,7 +27,7 @@ const body = Atkinson_Hyperlegible_Next({
 export const metadata: Metadata = {
   title: { default: "amer.lol", template: "%s | amer.lol" },
   description:
-    "Small things Amer built: a movie night wheel, a Secret Santa drawer, and a way to google it for them.",
+    "Small things Amer built: a movie night wheel, a Secret Santa drawer, a list for who's in, and a way to google it for them.",
   icons: {
     icon: "/favicon.png",
     apple: "/apple-touch-icon.png",

@@ -81,7 +81,7 @@ export function AccountSettings() {
 
     setSaving(true)
     try {
-      // First, because it fails when the username is taken. Firestore mirrors Auth's name and email so other people can see them.
+      // First, because it fails when the username is taken. The other apps read the name from Firestore.
       await saveProfile(user.uid, {
         username: profile.username,
         displayName: profile.displayName,

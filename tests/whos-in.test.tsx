@@ -1,4 +1,3 @@
-import * as React from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -106,7 +105,7 @@ describe("roster", () => {
   it("handles names, places in line and finished games", () => {
     expect(cleanName("  Big   Mike ")).toBe("Big Mike")
     expect(nameTaken("name A", [player("a", 1)])).toBe(true)
-    expect(nameTaken("name A", [player("a", 1)], "a")).toBe(false)
+    expect(nameTaken("name B", [player("a", 1)])).toBe(false)
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal).join(" ")).toBe(
       "1st 2nd 3rd 4th 11th 12th 13th 21st 22nd"
     )

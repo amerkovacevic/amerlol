@@ -76,9 +76,9 @@ export function cleanName(name: string) {
 }
 
 /** Two people with one name would be impossible to tell apart on the list. */
-export function nameTaken(name: string, players: readonly Player[], exceptId?: string) {
+export function nameTaken(name: string, players: readonly Player[]) {
   const wanted = cleanName(name).toLowerCase()
-  return players.some((player) => player.id !== exceptId && player.name.toLowerCase() === wanted)
+  return players.some((player) => player.name.toLowerCase() === wanted)
 }
 
 export function ordinal(value: number) {
