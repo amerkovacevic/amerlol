@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   user: null as null | { uid: string },
   documents: new Map<string, Record<string, unknown>>(),
   listeners: new Map<string, (snapshot: unknown) => void>(),
+  search: "",
+  push: vi.fn(),
 }))
 vi.mock("@/components/auth/auth-provider", () => ({
   useAuth: () => ({
@@ -27,8 +29,8 @@ vi.mock("@/lib/firebase/db", () => ({ db: {} }))
 vi.mock("@/lib/firebase/config", () => ({ app: {}, auth: { currentUser: null } }))
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
-  useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: mocks.push }),
+  useSearchParams: () => new URLSearchParams(mocks.search),
 }))
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -38,7 +40,11 @@ vi.mock("firebase/firestore", async (original) => ({
   doc: (_db: unknown, ...path: string[]) => path.join("/"),
   collection: (_db: unknown, ...path: string[]) => path.join("/"),
   query: (ref: unknown) => ref,
-  getDoc: async () => ({ exists: () => false }),
+  getDoc: async (ref: string) => ({
+    id: ref.split("/").pop(),
+    exists: () => mocks.documents.has(ref),
+    data: () => mocks.documents.get(ref),
+  }),
   getDocs: async () => ({ docs: [], forEach: () => {} }),
   onSnapshot: (ref: string, next: (snapshot: unknown) => void) => {
     mocks.listeners.set(ref, next)
@@ -83,6 +89,8 @@ beforeEach(() => {
   mocks.user = null
   mocks.documents.clear()
   mocks.listeners.clear()
+  mocks.search = ""
+  mocks.push.mockClear()
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -130,7 +138,9 @@ for (const app of APP_REGISTRY)
     ])
     await openSettings()
     await screen.findByRole("button", { name: "Reset preferences" })
-    expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0)
+    expect(
+      screen.queryAllByRole("checkbox").length + screen.queryAllByRole("textbox").length
+    ).toBeGreaterThan(0)
     expect(mocks.writes).not.toHaveBeenCalled()
     expect(localStorage.length).toBe(0)
   })
@@ -187,6 +197,46 @@ it("applies Secret Santa's budget only to a new exchange form", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Add a question" }))
   expect(screen.getByLabelText("Question 1")).toBeTruthy()
   expect(mocks.writes).not.toHaveBeenCalled()
+})
+
+const exchange = {
+  name: "Office swap",
+  exchangeDate: "2027-12-19",
+  participants: ["host"],
+  participantNames: { host: "Dana" },
+  createdBy: "host",
+  createdByName: "Dana",
+  drawn: false,
+}
+
+it("opens a Secret Santa invite for someone signed out, without a link to pass on", async () => {
+  mocks.search = "x=swap"
+  mocks.documents.set("secretSantaExchanges/swap", exchange)
+  await mount("secret-santa")
+  expect(await screen.findByRole("heading", { level: 1, name: "You're invited." })).toBeTruthy()
+  expect(screen.getByText("Office swap")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Join" })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull()
+})
+
+it("gives the people in a Secret Santa its link until names are drawn", async () => {
+  mocks.user = { uid: "host" }
+  mocks.search = "x=swap"
+  mocks.documents.set("secretSantaExchanges/swap", exchange)
+  await mount("secret-santa")
+  expect(await screen.findByRole("heading", { level: 1, name: "You're in." })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy()
+  cleanup()
+  mocks.documents.set("secretSantaExchanges/swap", { ...exchange, drawn: true })
+  await mount("secret-santa")
+  expect(await screen.findByRole("heading", { level: 1, name: "Names are drawn." })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull()
+})
+
+it("says so when a Secret Santa link leads nowhere", async () => {
+  mocks.search = "x=missing"
+  await mount("secret-santa")
+  expect(await screen.findByRole("heading", { level: 1, name: "This exchange is gone." })).toBeTruthy()
 })
 
 it("generates a Let Me Google That link straight from an example query", async () => {

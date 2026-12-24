@@ -28,6 +28,7 @@ import {
   joinExchange,
   leaveExchange,
   loadAnswers,
+  loadExchange,
   loadExchanges,
 } from "../lib/secret-santa/exchanges"
 import { isUsernameTaken, saveProfile } from "../lib/account/profile"
@@ -402,6 +403,27 @@ describe("Secret Santa answers", () => {
     expect((await loadExchanges(as("alice")))[0].receiver).toEqual({ id: "host", answers: {} })
     await assertFails(read("alice", "bob"))
     await assertFails(deleteDoc(doc(database("alice"), `${path}/answers/alice`)))
+  })
+
+  it("can be opened with the link but only listed by the people in it", async () => {
+    const all = (uid?: string) => collection(database(uid), "secretSantaExchanges")
+    await seed("secretSantaExchanges/other", { createdBy: "eve", participants: ["eve"], drawn: false })
+    await assertSucceeds(getDoc(doc(database(), path)))
+    await assertFails(getDocs(all()))
+    await assertFails(getDocs(all("alice")))
+    await assertFails(getDocs(query(all("alice"), where("createdBy", "==", "host"))))
+    await assertFails(getDocs(query(all("alice"), where("participants", "array-contains", "host"))))
+
+    expect(await loadExchanges(as("alice"))).toEqual([])
+    expect((await loadExchange("swap", "alice"))?.name).toBe("Swap")
+    expect(await loadExchange("missing", "alice")).toBeNull()
+    await joinExchange("alice", "swap", {})
+    expect((await loadExchanges("alice")).map(({ id }) => id)).toEqual(["swap"])
+
+    // An organizer who isn't taking part still sees their own exchange, once.
+    expect((await loadExchanges(as("host"))).map(({ id }) => id)).toEqual(["swap"])
+    await leaveExchange("host", "swap")
+    expect((await loadExchanges("host")).map(({ id }) => id)).toEqual(["swap"])
   })
 
   it("only accepts answers from someone joining, and removes them when they leave", async () => {

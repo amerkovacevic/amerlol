@@ -28,7 +28,7 @@ interface ExchangeFormProps {
   uid: string
   defaultBudget: string
   onCancel: () => void
-  onCreated: () => void
+  onCreated: (exchangeId: string) => void
 }
 
 export function ExchangeForm({ uid, defaultBudget, onCancel, onCreated }: ExchangeFormProps) {
@@ -55,13 +55,14 @@ export function ExchangeForm({ uid, defaultBudget, onCancel, onCreated }: Exchan
       ...(question.type === "select" ? { options: splitChoices(choices) } : {}),
     }))
     setSaving(true)
-    const created = await attempt("start the exchange", () =>
-      createExchange(uid, { name, description, budget, exchangeDate, customFields })
-    )
+    let exchangeId = ""
+    const created = await attempt("start the exchange", async () => {
+      exchangeId = await createExchange(uid, { name, description, budget, exchangeDate, customFields })
+    })
     setSaving(false)
     if (!created) return
-    toast.success("It's on. You're already in.")
-    onCreated()
+    toast.success("It's on. Now send people the link.")
+    onCreated(exchangeId)
   }
 
   return (

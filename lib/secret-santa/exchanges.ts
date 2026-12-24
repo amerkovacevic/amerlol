@@ -4,8 +4,10 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   runTransaction,
   serverTimestamp,
+  where,
   writeBatch,
   type DocumentData,
 } from "firebase/firestore"
@@ -70,22 +72,37 @@ function toExchange(id: string, data: DocumentData): Exchange {
   }
 }
 
-export async function loadExchanges(uid: string | null): Promise<Exchange[]> {
-  const snapshot = await getDocs(collection(db, EXCHANGES))
-  const exchanges = snapshot.docs
-    .map((entry) => toExchange(entry.id, entry.data()))
-    .sort((a, b) => a.exchangeDate.localeCompare(b.exchangeDate))
-  return Promise.all(
-    exchanges.map(async (exchange) => {
-      if (!uid || !exchange.drawn || !exchange.participants.includes(uid)) return exchange
-      // Each participant can read only their own assignment.
-      const assignment = await getDoc(assignmentRef(exchange.id, uid))
-      const id = assignment.data()?.receiverId as string | undefined
-      if (!id) return exchange
-      const answers = exchange.customFields.length ? await getDoc(answersRef(exchange.id, id)) : null
-      return { ...exchange, receiver: { id, answers: answers?.data()?.answers ?? {} } }
-    })
+/** Adds who this person drew. Each participant can read only their own assignment. */
+async function withReceiver(exchange: Exchange, uid: string | null): Promise<Exchange> {
+  if (!uid || !exchange.drawn || !exchange.participants.includes(uid)) return exchange
+  const assignment = await getDoc(assignmentRef(exchange.id, uid))
+  const id = assignment.data()?.receiverId as string | undefined
+  if (!id) return exchange
+  const answers = exchange.customFields.length ? await getDoc(answersRef(exchange.id, id)) : null
+  return { ...exchange, receiver: { id, answers: answers?.data()?.answers ?? {} } }
+}
+
+/** The exchanges this person joined or runs. An organizer can leave their own, so it takes two queries. */
+export async function loadExchanges(uid: string): Promise<Exchange[]> {
+  const exchanges = collection(db, EXCHANGES)
+  const [joined, organized] = await Promise.all([
+    getDocs(query(exchanges, where("participants", "array-contains", uid))),
+    getDocs(query(exchanges, where("createdBy", "==", uid))),
+  ])
+  const mine = new Map(
+    [...joined.docs, ...organized.docs].map((entry) => [entry.id, toExchange(entry.id, entry.data())])
   )
+  return Promise.all(
+    [...mine.values()]
+      .sort((a, b) => a.exchangeDate.localeCompare(b.exchangeDate))
+      .map((exchange) => withReceiver(exchange, uid))
+  )
+}
+
+/** One exchange, for whoever has its link. Null when it doesn't exist. */
+export async function loadExchange(exchangeId: string, uid: string | null): Promise<Exchange | null> {
+  const snapshot = await getDoc(exchangeRef(exchangeId))
+  return snapshot.exists() ? withReceiver(toExchange(snapshot.id, snapshot.data()), uid) : null
 }
 
 /** Everyone's answers by participant id. Only the organizer may list them. */
@@ -102,7 +119,7 @@ async function requireName(uid: string) {
 
 export async function createExchange(uid: string, details: ExchangeDetails) {
   const name = await requireName(uid)
-  await addDoc(collection(db, EXCHANGES), {
+  const created = await addDoc(collection(db, EXCHANGES), {
     ...details,
     participants: [uid],
     participantNames: { [uid]: name },
@@ -112,6 +129,7 @@ export async function createExchange(uid: string, details: ExchangeDetails) {
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
+  return created.id
 }
 
 /** Re-reads an exchange inside a transaction, so nobody changes one that was just drawn or deleted. */

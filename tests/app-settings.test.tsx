@@ -129,14 +129,19 @@ describe("all app settings", () => {
       expect(setItem).not.toHaveBeenCalled()
       expect(state.writes).not.toHaveBeenCalled()
       expect(values()).toEqual(defaultSettings(appId))
-      const checkbox = screen.getAllByRole("checkbox")[0]
-      const initialChecked = (checkbox as HTMLInputElement).checked
       const user = userEvent.setup()
-      await user.click(checkbox)
+      // Not every app has a checkbox, so fall back to typing in its first text field.
+      const control = () =>
+        (screen.queryAllByRole("checkbox")[0] ?? screen.getAllByRole("textbox")[0]) as HTMLInputElement
+      const shown = () => (control().type === "checkbox" ? control().checked : control().value)
+      const change = () =>
+        control().type === "checkbox" ? user.click(control()) : user.type(control(), "$20")
+      const initial = shown()
+      await change()
       expect(values()).toEqual(defaultSettings(appId))
       await user.click(screen.getByRole("button", { name: "Cancel changes" }))
-      expect((screen.getAllByRole("checkbox")[0] as HTMLInputElement).checked).toBe(initialChecked)
-      await user.click(screen.getAllByRole("checkbox")[0])
+      expect(shown()).toBe(initial)
+      await change()
       await user.click(screen.getByRole("button", { name: "Save settings" }))
       await waitFor(() => expect(localStorage.getItem(settingsStorageKey(appId))).not.toBeNull())
       expect(values()).not.toEqual(defaultSettings(appId))

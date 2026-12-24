@@ -5,7 +5,7 @@ import Link from "next/link"
 import { X } from "lucide-react"
 import { AnswerPanel } from "@/components/apps/whos-in/answer-panel"
 import { HostPanel } from "@/components/apps/whos-in/host-panel"
-import { ShareButtons } from "@/components/apps/whos-in/shared"
+import { ShareGame } from "@/components/apps/whos-in/shared"
 import { useAuth } from "@/components/auth/auth-provider"
 import {
   formatStart,
@@ -106,7 +106,7 @@ export function GameView({ gameId }: { gameId: string }) {
           {isHost ? (
             <HostPanel game={game} players={players} playing={roster.playing} over={over} />
           ) : (
-            !game.cancelled && !over && <ShareButtons game={game} quiet />
+            !game.cancelled && !over && <ShareGame game={game} quiet />
           )}
         </div>
       </div>

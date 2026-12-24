@@ -4,7 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { GameForm } from "@/components/apps/whos-in/game-form"
-import { ShareButtons } from "@/components/apps/whos-in/shared"
+import { ShareGame } from "@/components/apps/whos-in/shared"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -65,7 +65,7 @@ export function HostPanel({ game, players, playing, over }: HostPanelProps) {
       {live && (
         <>
           <div className="mt-4">
-            <ShareButtons game={game} />
+            <ShareGame game={game} />
           </div>
           {game.teamCount > 0 && (
             <div className="mt-6 border-t pt-5">

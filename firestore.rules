@@ -38,9 +38,8 @@ service cloud.firestore {
       // Document structure: /users/{userId}/secretSantaSettings/{settingsId}
       match /secretSantaSettings/{settingsId} {
         allow read: if request.auth != null && request.auth.uid == userId;
-        allow create, update: if isPreferenceWrite(userId, settingsId, ["defaultBudget","showMyExchangesOnly"]) &&
-          (!preferenceKeys().hasAny(["defaultBudget"]) || (request.resource.data.defaultBudget is string && request.resource.data.defaultBudget.size() <= 50)) &&
-          (!preferenceKeys().hasAny(["showMyExchangesOnly"]) || (request.resource.data.showMyExchangesOnly is bool));
+        allow create, update: if isPreferenceWrite(userId, settingsId, ["defaultBudget"]) &&
+          (!preferenceKeys().hasAny(["defaultBudget"]) || (request.resource.data.defaultBudget is string && request.resource.data.defaultBudget.size() <= 50));
         allow delete: if false;
       }
       
@@ -144,12 +143,14 @@ service cloud.firestore {
     // Document structure: /secretSantaExchanges/{exchangeId}
     // Fields: name, description, budget, exchangeDate, customFields[], participants[], participantNames{},
     //         drawn, createdBy, createdByName, createdAt, updatedAt
-    // Security: Anyone can read. Signed-in people create, join and leave; only the creator draws names or deletes.
+    // Security: The unguessable exchange id is the invitation. Anyone holding it can read the exchange; listing only
+    //           returns your own. Signed-in people create, join and leave; only the creator draws names or deletes.
     //           Who drew whom and what people answered are in the private assignments and answers below.
     match /secretSantaExchanges/{exchangeId} {
-      // Anyone can read exchanges (view available exchanges)
-      allow read: if true;
-      
+      allow get: if true;
+      allow list: if request.auth != null &&
+        (request.auth.uid in resource.data.participants || request.auth.uid == resource.data.createdBy);
+
       // Only authenticated users can create exchanges
       allow create: if request.auth != null &&
         request.auth.uid == request.resource.data.createdBy &&

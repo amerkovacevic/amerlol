@@ -5,6 +5,7 @@ import { Gift, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { AnswersDialog } from "@/components/apps/secret-santa/answers-dialog"
 import { JoinDialog } from "@/components/apps/secret-santa/join-dialog"
+import { ShareButtons } from "@/components/apps/share-buttons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -20,6 +21,8 @@ import {
 
 const UNKNOWN_PERSON = "Someone"
 
+export const exchangePath = (exchangeId: string) => `/a/secret-santa/?x=${encodeURIComponent(exchangeId)}`
+
 function formatDate(date: string) {
   if (!date) return "Date TBD"
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
@@ -34,7 +37,8 @@ interface ExchangeCardProps {
   exchange: Exchange
   uid: string | null
   onChanged: () => void
-  onSignIn: () => void
+  /** Only needed where someone signed out can see the card. */
+  onSignIn?: () => void
 }
 
 export function ExchangeCard({ exchange, uid, onChanged, onSignIn }: ExchangeCardProps) {
@@ -94,6 +98,17 @@ export function ExchangeCard({ exchange, uid, onChanged, onSignIn }: ExchangeCar
           </p>
         </div>
 
+        {(joined || organizer) && !exchange.drawn && (
+          <div className="space-y-3 border-t pt-4">
+            <p>Only people with the link can find this. Send it to whoever should be in.</p>
+            <ShareButtons
+              path={exchangePath(exchange.id)}
+              text={`${exchange.name}. Join and we'll draw names.`}
+              quiet
+            />
+          </div>
+        )}
+
         {count > 0 && (
           <div className="border-t pt-4">
             <h3 className="font-bold">Who&apos;s in</h3>
@@ -132,7 +147,7 @@ export function ExchangeCard({ exchange, uid, onChanged, onSignIn }: ExchangeCar
               className="flex-1"
               disabled={busy || exchange.drawn}
               onClick={() => {
-                if (!uid) onSignIn()
+                if (!uid) onSignIn?.()
                 else if (exchange.customFields.length) setDialog("join")
                 else void join({})
               }}

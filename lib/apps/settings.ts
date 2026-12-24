@@ -9,7 +9,6 @@ export const SETTINGS = {
     collection: "secretSantaSettings",
     schema: z.object({
       defaultBudget: z.string().max(50).default(""),
-      showMyExchangesOnly: bool.default(false),
     }),
   },
   lmgtfy: {
@@ -89,7 +88,6 @@ export function settingsStorageKey(appId: SettingsAppId, uid?: string): string {
 
 export const SETTING_LABELS: Record<string, string> = {
   defaultBudget: "Default gift budget",
-  showMyExchangesOnly: "Show only exchanges I created or joined",
   defaultAnimationSpeed: "Animation speed",
   redirectDelay: "Delay before search (milliseconds)",
   showQueryInAnimation: "Show query during animation",
